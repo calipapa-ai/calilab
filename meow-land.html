@@ -10663,7 +10663,7 @@ tidyButtons = function(){
   + '#m-body .row.wrapme{flex-wrap:wrap}'
   + '#m-body .row.wrapme .ri{min-width:110px}'
   + '#m-body .fr-more{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:8px}'
-  + '#m-body .fr-more .btn{flex:1;min-width:64px;padding:8px 6px;font-size:13px}'
+  + '#m-body .fr-more .btn{flex:1 1 74px;min-width:74px;padding:8px 5px;font-size:12px;white-space:nowrap}'
   + '#m-body .fr-add{padding:4px 2px}'
   + '#m-body .fr-add .rd{font-size:13px;color:#bcae94;margin-bottom:10px;line-height:1.6}'
   + '#m-body .fr-add input{width:100%;box-sizing:border-box;padding:12px 14px;font-size:17px;'
@@ -10875,6 +10875,1303 @@ setupVillagers = function(){
   }
   return r;
 };
+
+</script>
+<script>
+
+/* =======================================================================
+   55. 온라인 상태 알려주기 + 이사 (친구 섬으로 / 친구를 우리 섬으로 / 되돌리기)
+   ======================================================================= */
+
+/* ---------------- 온라인 저장이 진짜 되고 있는지 ---------------- */
+const NET = {ok:null, why:'', checked:0};
+
+async function netCheck(force){
+  if(!sb){ NET.ok = false; NET.why = '인터넷에 연결이 안 됐어.'; return NET; }
+  if(!force && NET.ok !== null && Date.now() - NET.checked < 20000) return NET;
+  NET.checked = Date.now();
+  try{
+    const r = await sb.from('meowland_saves').select('name').limit(1);
+    if(r && r.error){
+      NET.ok = false;
+      const m = (r.error.message || '') + ' ' + (r.error.code || '');
+      if(/does not exist|relation|42P01|PGRST205|schema cache/i.test(m))
+        NET.why = '섬 저장소(meowland_saves)가 아직 안 만들어졌어.';
+      else if(/permission|policy|42501|RLS/i.test(m))
+        NET.why = '섬 저장소에 들어갈 권한이 막혀 있어.';
+      else NET.why = '섬 저장소에 문제가 있어: ' + (r.error.message || '알 수 없음');
+    } else {
+      NET.ok = true; NET.why = '';
+    }
+  }catch(e){
+    NET.ok = false; NET.why = '섬 저장소에 닿지 못했어: ' + (e && e.message || e);
+  }
+  return NET;
+}
+
+/* 저장이 실패하면 조용히 넘어가지 말고 알려 준다 */
+let saveWarned = false;
+doSave = function(){
+  if(typeof VISIT === 'object' && VISIT.on) return;
+  const data = snapshot();
+  try{ localStorage.setItem('meowland:' + G.name, JSON.stringify(data)); }catch(e){}
+  if(!sb) return;
+  sb.from('meowland_saves')
+    .upsert({name:G.name, data, updated_at:new Date().toISOString()})
+    .then(res=>{
+      if(res && res.error){
+        NET.ok = false; NET.checked = Date.now();
+        NET.why = '섬 저장소에 저장이 안 되고 있어.';
+        if(!saveWarned){
+          saveWarned = true;
+          toast('온라인 저장이 안 되고 있어.\n친구 창에서 "연결 확인"을 눌러 봐', 'bad');
+        }
+      } else { NET.ok = true; NET.checked = Date.now(); }
+    }, ()=>{});
+};
+
+/* ---------------- 내가 사는 섬 ---------------- */
+function homeIsland(){ return G.livesOn || G.name; }
+function homeIsleName(){
+  return G.livesOn ? (G.liveName || (G.livesOn + '의 섬')) : (G.ownIslandName || null);
+}
+function homeIsleFlag(){
+  return G.livesOn ? (G.liveFlag || null) : (G.ownFlag || null);
+}
+function syncOwnIsle(){
+  if(!G.livesOn && !(typeof VISIT === 'object' && VISIT.on)){
+    G.ownIslandName = G.islandName || null;
+    G.ownFlag = G.flag || null;
+  }
+}
+function applyHome(){
+  G.islandName = homeIsleName();
+  G.flag = homeIsleFlag();
+}
+function rebuildHome(){
+  try{ buildHouse(); }catch(e){}
+  try{ buildFlagPole(); }catch(e){}
+}
+
+const _snap55 = snapshot;
+snapshot = function(){
+  syncOwnIsle();
+  const o = _snap55();
+  o.islandName = G.ownIslandName || null;
+  o.flag       = G.ownFlag || null;
+  o.livesOn    = G.livesOn || null;
+  o.liveName   = G.liveName || null;
+  o.liveFlag   = G.liveFlag || null;
+  return o;
+};
+const _apply55 = applySnapshot;
+applySnapshot = function(d){
+  _apply55(d);
+  G.ownIslandName = (d && d.islandName) || null;
+  G.ownFlag       = (d && d.flag) || null;
+  G.livesOn       = (d && d.livesOn) || null;
+  G.liveName      = (d && d.liveName) || null;
+  G.liveFlag      = (d && d.liveFlag) || null;
+  applyHome();
+};
+
+const _gen55 = generateWorld;
+generateWorld = function(){ applyHome(); return _gen55.apply(this, arguments); };
+
+/* ---------------- 채널은 내가 사는 섬으로 ---------------- */
+initNetChannel = function(){
+  if(!sb) return;
+  initLobby();
+  applyHome();
+  joinIsland(homeIsland());
+};
+
+/* 놀러갔다 돌아오면 "사는 섬"으로 */
+goHome = function(){
+  if(!VISIT.on) return;
+  const back = VISIT.back || {};
+  VISIT.on = false; VISIT.host = null; VISIT.back = null;
+  if(typeof back.houseLv === 'number') G.houseLv = back.houseLv;
+  if(inside){ try{ exitHouse(); }catch(e){} }
+  applyHome();
+  rebuildHome();
+  for(const id in npcObjs){ if(npcObjs[id]) npcObjs[id].visible = true; }
+  try{ if(craftGroup) craftGroup.visible = true; }catch(e){}
+  const sx = HOME.x + 3.5, sz = HOME.z + 5.0;
+  P.pos.set(sx, Math.max(heightAt(sx,sz), 0.35), sz);
+  player.position.copy(P.pos);
+  try{ CAM.target.copy(P.pos); }catch(e){}
+  joinIsland(homeIsland());
+  visitBar(false);
+  try{ updateHUD(); }catch(e){}
+  toast((G.islandName || '우리 섬') + '(으)로 돌아왔다', 'good');
+  saveSoon();
+};
+
+/* ---------------- 이사 ---------------- */
+async function fetchIsle(name){
+  if(!sb) return null;
+  try{
+    const r = await sb.from('meowland_saves').select('data').eq('name', name).maybeSingle();
+    if(r && r.error) return null;
+    return (r && r.data && r.data.data) || null;
+  }catch(e){ return null; }
+}
+
+async function moveToIsland(name){
+  if(!sb){ toast('인터넷이 안 돼서 이사 못 가', 'bad'); return; }
+  if(name === G.name){ moveBackHome(); return; }
+  if(G.livesOn === name){ toast('이미 여기 살고 있어'); return; }
+  toast(name + '의 섬으로 이사 가는 중...');
+  const d = await fetchIsle(name);
+  if(!d){ toast('그 섬을 못 찾았어', 'bad'); return; }
+
+  if(VISIT.on){ VISIT.on = false; VISIT.host = null; VISIT.back = null; visitBar(false); }
+  if(inside){ try{ exitHouse(); }catch(e){} }
+
+  syncOwnIsle();
+  G.livesOn  = name;
+  G.liveName = d.islandName || (name + '의 섬');
+  G.liveFlag = d.flag || null;
+  applyHome();
+  rebuildHome();
+
+  const sx = HOME.x + 3.5, sz = HOME.z + 5.0;
+  P.pos.set(sx, Math.max(heightAt(sx,sz), 0.35), sz);
+  player.position.copy(P.pos);
+  try{ CAM.target.copy(P.pos); }catch(e){}
+
+  joinIsland(name);
+  try{ updateHUD(); sfx('level'); }catch(e){}
+  toast(G.islandName + '(으)로 이사 왔다!\n이제 여기가 우리 집이야', 'good');
+  doSave();
+}
+
+function moveBackHome(){
+  if(!G.livesOn){ toast('원래부터 우리 섬에 살고 있어'); return; }
+  const was = G.livesOn;
+  if(VISIT.on){ VISIT.on = false; VISIT.host = null; VISIT.back = null; visitBar(false); }
+  if(inside){ try{ exitHouse(); }catch(e){} }
+  G.livesOn = null; G.liveName = null; G.liveFlag = null;
+  applyHome();
+  rebuildHome();
+  const sx = HOME.x + 3.5, sz = HOME.z + 5.0;
+  P.pos.set(sx, Math.max(heightAt(sx,sz), 0.35), sz);
+  player.position.copy(P.pos);
+  try{ CAM.target.copy(P.pos); }catch(e){}
+  if(sb) joinIsland(G.name);
+  try{ updateHUD(); sfx('level'); }catch(e){}
+  toast((G.islandName || '우리 섬') + '(으)로 돌아왔다!\n' + was + '의 섬에서 이사 나왔어', 'good');
+  doSave();
+}
+
+/* 친구를 우리 섬으로 부르기 */
+function gotMoveIn(from){
+  try{ sfx('level'); }catch(e){}
+  openModal(from + '의 이사 초대', ['이사'], (tab, body)=>{
+    const t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = from + ' : 우리 섬에서 같이 살래?\n\n이사해도 네 집이랑 물건은\n그대로 가지고 가. 언제든 다시\n우리 섬으로 돌아올 수 있어.';
+    body.appendChild(t);
+    body.appendChild(rowEl({
+      name:'좋아, 이사 갈래!', desc:from + '의 섬에서 산다', btnText:'이사', swatch:'#7fd6a0',
+      onClick:()=>{ $('modal').classList.add('hidden'); moveToIsland(from); }
+    }));
+    body.appendChild(rowEl({
+      name:'음.. 난 우리 섬이 좋아', desc:'이사하지 않는다', btnText:'안 가기', swatch:'#b0a898',
+      onClick:()=>{
+        lobbySend('moveno', {to:from, from:G.name});
+        $('modal').classList.add('hidden');
+      }
+    }));
+  });
+}
+
+const _initLobby55 = initLobby;
+initLobby = function(){
+  const first = !lobby;
+  _initLobby55.apply(this, arguments);
+  if(first && lobby){
+    lobby.on('broadcast', {event:'movein'}, ({payload})=>{
+      if(!payload || payload.to !== G.name) return;
+      gotMoveIn(payload.from);
+    });
+    lobby.on('broadcast', {event:'moveno'}, ({payload})=>{
+      if(!payload || payload.to !== G.name) return;
+      toast(payload.from + '은(는) 자기 섬에 있고 싶대', 'bad');
+    });
+  }
+};
+
+/* ---------------- 친구 창 다시 ---------------- */
+drawFriendList = function(body){
+  if(VISIT.on){
+    body.appendChild(rowEl({
+      name:(G.islandName || (VISIT.host + '의 섬')), desc:'지금 여기 놀러 와 있어',
+      btnText:'돌아가기', swatch:'#ffd98a',
+      onClick:()=>{ $('modal').classList.add('hidden'); goHome(); }
+    }));
+  }
+  if(G.livesOn){
+    body.appendChild(rowEl({
+      name:'우리 섬으로 다시 이사', desc:'지금은 ' + G.livesOn + '의 섬에 살고 있어',
+      btnText:'돌아가기', swatch:'#ef9fb0',
+      onClick:()=>{ $('modal').classList.add('hidden'); moveBackHome(); }
+    }));
+  }
+
+  if(NET.ok === false){
+    const w = document.createElement('div');
+    w.className = 'tip';
+    w.textContent = '온라인이 안 되고 있어.\n' + NET.why + '\n아래 "연결 확인"을 눌러 봐.';
+    body.appendChild(w);
+  }
+
+  if(!G.friends.length){
+    const e = document.createElement('div'); e.className = 'none';
+    e.textContent = '아직 친구가 없어.\n위에 "친구 추가"를 눌러서\n친구 고양이 이름을 적어 줘.';
+    body.appendChild(e);
+  }
+
+  G.friends.forEach(nm=>{
+    const on = isOnline(nm);
+    const here = G.livesOn === nm;
+    const r = rowEl({
+      name:nm + (here ? ' (같이 사는 중)' : ''),
+      desc: on ? '지금 접속 중' : '지금은 안 들어와 있어',
+      right: on ? '온라인' : '오프라인',
+      swatch: on ? '#7fd6a0' : '#6a6a78',
+      btnText:'놀러가기',
+      onClick:()=>{ $('modal').classList.add('hidden'); goVisit(nm); }
+    });
+    const extra = document.createElement('div');
+    extra.className = 'fr-more';
+    const mk = (tx, fn, dis)=>{
+      const b = document.createElement('button');
+      b.className = 'btn' + (dis ? ' off' : '');
+      b.textContent = tx; b.disabled = !!dis;
+      if(!dis) b.addEventListener('click', e=>{ e.preventDefault(); fn(); });
+      extra.appendChild(b);
+    };
+    mk(here ? '여기 사는 중' : '이사 가기', ()=>{
+      $('modal').classList.add('hidden'); moveToIsland(nm);
+    }, here);
+    mk('이사 부르기', ()=>{
+      lobbySend('movein', {to:nm, from:G.name});
+      toast(nm + '에게 이사 오라고 했어', 'good');
+    }, !on);
+    mk('초대하기', ()=>{
+      lobbySend('invite', {to:nm, from:G.name});
+      toast(nm + '에게 놀러 오라고 했어', 'good');
+    }, !on);
+    mk('주기', ()=>pickItem(nm + '에게 주기', nm, 'give'), !on);
+    mk('거래', ()=>pickItem(nm + '와(과) 거래', nm, 'trade'), !on);
+    mk('지우기', ()=>{
+      G.friends = G.friends.filter(x=>x!==nm);
+      if(G.livesOn === nm) moveBackHome();
+      saveSoon(); openFriends();
+    });
+    r.classList.add('wrapme');
+    r.appendChild(extra);
+    body.appendChild(r);
+  });
+
+  const t = document.createElement('div'); t.className = 'tip';
+  t.textContent = '내 섬 이름은 "' + G.name + '"이야.\n친구한테 이 이름을 알려 주면\n친구도 너를 추가할 수 있어.';
+  body.appendChild(t);
+};
+
+/* ---------------- 친구 추가: 왜 안 되는지 말해 주기 ---------------- */
+drawAddFriend = function(body){
+  const w = document.createElement('div');
+  w.className = 'fr-add';
+  w.innerHTML = '<div class="rd">친구 고양이의 이름을 그대로 적어 줘.</div>'
+              + '<input id="fr-in" maxlength="12" placeholder="친구 이름">'
+              + '<button class="btn gold wide" id="fr-ok">친구로 추가</button>';
+  body.appendChild(w);
+
+  const st = document.createElement('div');
+  st.className = 'tip';
+  st.textContent = '내 이름은 "' + G.name + '"이야.\n친구가 한 번이라도 게임을 켜서\n저장해야 섬을 찾을 수 있어.';
+  body.appendChild(st);
+
+  const chk = document.createElement('button');
+  chk.className = 'btn wide'; chk.textContent = '연결 확인';
+  chk.addEventListener('click', async e=>{
+    e.preventDefault();
+    chk.textContent = '확인 중...';
+    const n = await netCheck(true);
+    chk.textContent = '연결 확인';
+    st.textContent = n.ok
+      ? '온라인 잘 되고 있어.\n친구 이름이 안 찾아지면\n친구가 아직 저장을 안 한 거야.\n(이름은 띄어쓰기까지 똑같아야 해)'
+      : ('온라인이 안 되고 있어.\n' + n.why + '\n\n아빠한테 보여 줘:\nSupabase에 meowland_saves 테이블이\n있어야 해. 게임 파일 맨 위 주석에\n만드는 방법이 적혀 있어.');
+  });
+  body.appendChild(chk);
+
+  const go = async ()=>{
+    const nm = (w.querySelector('#fr-in').value || '').trim().slice(0,12);
+    if(!nm) return;
+    if(nm === G.name){ toast('그건 너야', 'bad'); return; }
+    if(G.friends.includes(nm)){ toast('이미 친구야'); return; }
+    if(!sb){ toast('인터넷이 안 돼', 'bad'); return; }
+
+    let found = false, err = null;
+    try{
+      const r = await sb.from('meowland_saves').select('name').eq('name', nm).maybeSingle();
+      if(r && r.error) err = r.error;
+      else found = !!(r && r.data);
+    }catch(e){ err = e; }
+
+    if(found){
+      G.friends.push(nm); saveSoon();
+      NET.ok = true; NET.checked = Date.now();
+      try{ sfx('level'); }catch(e){}
+      toast(nm + '을(를) 친구로 추가했어!', 'good');
+      openFriends();
+      return;
+    }
+
+    if(err){
+      await netCheck(true);
+      st.textContent = '온라인이 안 되고 있어서 못 찾았어.\n' + NET.why
+        + '\n\n아빠한테 보여 줘:\nSupabase에 meowland_saves 테이블이\n있어야 해.';
+      toast('섬 저장소에 문제가 있어', 'bad');
+    } else {
+      st.textContent = '"' + nm + '"(으)로 저장된 섬이 없어.\n'
+        + '친구가 게임을 켜서 이름을 넣고\n조금 놀면 저장돼. 그 다음에 다시 해 봐.\n'
+        + '이름은 띄어쓰기까지 똑같아야 해.';
+      toast('그 이름으로 저장된 섬이 없어', 'bad');
+    }
+
+    if(body.querySelector('.anyway')) return;
+    const any = rowEl({
+      name:'그래도 친구로 추가', desc:'섬은 못 찾았지만 이름만 넣어 둔다',
+      btnText:'추가', swatch:'#b0a898',
+      onClick:()=>{
+        if(!G.friends.includes(nm)){ G.friends.push(nm); saveSoon(); }
+        toast(nm + '을(를) 친구 목록에 넣었어', 'good');
+        openFriends();
+      }
+    });
+    any.classList.add('anyway');
+    body.appendChild(any);
+  };
+  w.querySelector('#fr-ok').addEventListener('click', e=>{ e.preventDefault(); go(); });
+  w.querySelector('#fr-in').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+
+  netCheck(false).then(n=>{
+    if(n.ok === false && body.isConnected){
+      st.textContent = '온라인이 안 되고 있어.\n' + n.why + '\n"연결 확인"을 눌러 봐.';
+    }
+  });
+};
+
+/* 사는 섬이 친구 섬이면, 내 원래 섬에도 놀러 갈 수 있다 */
+const _goVisit55 = goVisit;
+goVisit = function(name){
+  if(name === homeIsland()){ toast('여기가 지금 네가 사는 섬이야'); return; }
+  if(name === G.name && !G.livesOn){ toast('여기가 네 섬이야'); return; }
+  if(name === G.name){
+    // 내 섬으로 놀러가기: 저장된 섬 대신 지금 내 것을 그대로 쓴다
+    if(VISIT.on){ toast('이미 놀러 와 있어'); return; }
+    if(inside){ try{ exitHouse(); }catch(e){} }
+    VISIT.back = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv};
+    VISIT.on = true; VISIT.host = G.name;
+    G.islandName = G.ownIslandName || '우리 섬';
+    G.flag = G.ownFlag || null;
+    rebuildHome();
+    for(const id in npcObjs){ if(npcObjs[id]) npcObjs[id].visible = false; }
+    try{ if(craftGroup) craftGroup.visible = false; }catch(e){}
+    const sx = HOME.x + 3.5, sz = HOME.z + 5.0;
+    P.pos.set(sx, Math.max(heightAt(sx,sz), 0.35), sz);
+    player.position.copy(P.pos);
+    try{ CAM.target.copy(P.pos); }catch(e){}
+    joinIsland(G.name);
+    visitBar(true);
+    try{ updateHUD(); sfx('level'); }catch(e){}
+    toast(G.islandName + '에 놀러 왔다!', 'good');
+    return;
+  }
+  return _goVisit55.apply(this, arguments);
+};
+
+/* 사는 섬이 따로 있으면 "내 원래 섬 놀러가기" 줄을 하나 더 */
+const _drawFr55 = drawFriendList;
+drawFriendList = function(body){
+  _drawFr55(body);
+  if(G.livesOn && !VISIT.on){
+    const r = rowEl({
+      name:(G.ownIslandName || '우리 섬') + ' 구경하기',
+      desc:'이사 안 하고 잠깐 들렀다 온다',
+      btnText:'놀러가기', swatch:'#bfe8ff',
+      onClick:()=>{ $('modal').classList.add('hidden'); goVisit(G.name); }
+    });
+    body.insertBefore(r, body.firstChild ? body.firstChild.nextSibling : null);
+  }
+};
+
+</script>
+<script>
+
+/* =======================================================================
+   56. 하얀 고양이 이름 · 주민들이 돌아다니기 · 마법사의 점
+   ======================================================================= */
+
+/* ---------------- 1) 하얀 고양이 이름 ---------------- */
+/* 옛날 방식(G.buddyName)과 새 방식(G.npcNames)을 하나로 */
+function syncBuddyName(){
+  if(!G.npcNames) G.npcNames = {};
+  if(G.buddyName && !G.npcNames['까망']) G.npcNames['까망'] = G.buddyName;
+  else if(!G.buddyName && G.npcNames['까망']) G.buddyName = G.npcNames['까망'];
+}
+
+const _disp56 = dispName;
+dispName = function(id){
+  if(id === '까망'){
+    const nm = (G.npcNames || {})['까망'] || G.buddyName;
+    return nm || '이름 모를 고양이';
+  }
+  return _disp56.apply(this, arguments);
+};
+
+const _snap56 = snapshot;
+snapshot = function(){ syncBuddyName(); return _snap56.apply(this, arguments); };
+
+const _apply56 = applySnapshot;
+applySnapshot = function(d){ _apply56.apply(this, arguments); syncBuddyName(); };
+
+const _talk56 = talkTo;
+talkTo = function(n){ syncBuddyName(); return _talk56.apply(this, arguments); };
+
+/* "까망이가 ○○를 줬다" → 지어 준 이름으로 */
+function josaGa(nm){
+  const ch = nm.charCodeAt(nm.length - 1);
+  if(ch >= 0xAC00 && ch <= 0xD7A3) return ((ch - 0xAC00) % 28) ? '이가' : '가';
+  return '이(가)';
+}
+const _toast56 = toast;
+toast = function(msg, kind){
+  if(typeof msg === 'string' && msg.indexOf('까망이가') === 0){
+    syncBuddyName();
+    const nm = dispName('까망');
+    if(nm && nm !== '까망' && nm !== '이름 모를 고양이')
+      msg = nm + josaGa(nm) + msg.slice('까망이가'.length);
+  }
+  return _toast56.call(this, msg, kind);
+};
+
+/* ---------------- 2) 주민들이 섬을 돌아다닌다 ---------------- */
+const NW = {};
+
+function npcWalkSpot(cx, cz){
+  for(let i = 0; i < 26; i++){
+    const a = Math.random() * TAU, r = 7 + Math.random() * 26;
+    const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+    const sd = (typeof landDist === 'function') ? landDist(x, z) : 10;
+    if(sd === null || sd < 3) continue;
+    if(heightAt(x, z) < 0.25) continue;
+    return {x, z};
+  }
+  return null;
+}
+function npcSay(id, c, s){
+  const n = NPCS.find(o => o.id === id);
+  const lines = (n && n.idle) || null;
+  if(!lines || !lines.length) return;
+  s.say = 16 + Math.random() * 12;
+  try{ bubble(c, lines[(Math.random() * lines.length) | 0]); }catch(e){}
+}
+function npcInteractSync(id, c){
+  const it = INTERACT.find(o => o.type === 'npc' && o.data && o.data.id === id);
+  if(it){ it.x = c.position.x; it.z = c.position.z; }
+}
+
+function stepVillagers(t, dt){
+  if(inside) return;
+  if(G.flags && G.flags.houseBuilding) return;
+  if(typeof VISIT === 'object' && VISIT.on) return;
+  const night = (typeof isNight === 'function') ? isNight() : false;
+  let i = 0;
+  for(const id in npcObjs){
+    i++;
+    if(id === '까망') continue;              // 얘는 원래 따로 움직인다
+    const c = npcObjs[id];
+    if(!c || !c.visible || !isWoke(id)) continue;
+    if(c.userData.building || c.userData.pose) continue;
+
+    let s = NW[id];
+    if(!s) s = NW[id] = {st:'idle', t:0, wait:1 + Math.random() * 5, tgt:null, walk:0, say:0};
+    s.t += dt; s.say -= dt;
+
+    if(s.st === 'idle'){
+      if(s.t >= s.wait){
+        let sp;
+        if(night){
+          // 밤에는 집 근처로 모인다
+          const a = Math.random() * TAU, r = 3 + Math.random() * 5;
+          sp = {x: HOME.x + Math.cos(a) * r, z: HOME.z + Math.sin(a) * r};
+        } else {
+          sp = npcWalkSpot(c.position.x, c.position.z) || npcWalkSpot(HOME.x, HOME.z);
+        }
+        if(sp){ s.tgt = sp; s.st = 'move'; s.t = 0; s.walk = 0; }
+        else { s.t = 0; s.wait = 4; }
+      }
+      continue;                              // 서 있는 애니메이션은 그대로 둔다
+    }
+
+    const tg = s.tgt;
+    const dx = tg.x - c.position.x, dz = tg.z - c.position.z;
+    const d = Math.hypot(dx, dz);
+    s.walk += dt;
+
+    if(d < 1.4 || s.walk > 24){
+      s.st = 'idle'; s.t = 0;
+      s.wait = night ? (8 + Math.random() * 10) : (3 + Math.random() * 8);
+      if(s.say <= 0 && Math.random() < 0.3) npcSay(id, c, s);
+      npcInteractSync(id, c);
+      continue;
+    }
+
+    const spd = 3.1 + (i % 3) * 0.3;
+    const nx = dx / d, nz = dz / d;
+    c.position.x += nx * spd * dt;
+    c.position.z += nz * spd * dt;
+    c.position.y = heightAt(c.position.x, c.position.z);
+    const yaw = Math.atan2(nx, nz);
+    let df = yaw - c.rotation.y;
+    while(df > Math.PI) df -= TAU; while(df < -Math.PI) df += TAU;
+    c.rotation.y += df * Math.min(1, dt * 7);
+    try{ animateCat(c, 'walk', t + i * 1.7, spd); }catch(e){}
+    npcInteractSync(id, c);
+  }
+}
+
+const _amb56 = ambient;
+ambient = function(t, dt){
+  _amb56.apply(this, arguments);
+  try{ stepVillagers(t, dt); }catch(e){}
+};
+
+/* 공사가 끝나면 다시 자유롭게 */
+const _gather56 = gatherAtHouse;
+gatherAtHouse = function(){
+  const r = _gather56.apply(this, arguments);
+  for(const id in NW) delete NW[id];
+  return r;
+};
+
+/* ---------------- 3) 마법사의 점 ---------------- */
+const FORTUNE_FEE = 10;
+
+function tomorrowWeather(){
+  if(!G.nextWeather) G.nextWeather = WEATHERS[(Math.random() * WEATHERS.length) | 0];
+  return G.nextWeather;
+}
+/* 점쟁이가 말한 날씨가 진짜로 오게 한다 */
+const _roll56 = rollWeather;
+rollWeather = function(){
+  if(G.nextWeather){
+    G.weather = G.nextWeather;
+    G.nextWeather = null;
+    try{ applyWeather(); }catch(e){}
+    if(G.weather === '비') toast('비가 내리기 시작했다');
+    else if(G.weather === '안개') toast('안개가 짙게 꼈다');
+    saveSoon();
+    return;
+  }
+  return _roll56.apply(this, arguments);
+};
+const _snapW56 = snapshot;
+snapshot = function(){
+  const o = _snapW56.apply(this, arguments);
+  o.nextWeather = G.nextWeather || null;
+  return o;
+};
+const _applyW56 = applySnapshot;
+applySnapshot = function(d){
+  _applyW56.apply(this, arguments);
+  G.nextWeather = (d && d.nextWeather) || null;
+};
+
+function wizardId(){
+  const n = NPCS.find(o => o.role === '마법사');
+  return n ? n.id : null;
+}
+function arrivesTomorrow(){
+  const d = (G.day || 1) + 1;
+  return NPCS.filter(n => n.arrive === d && !isWoke(n.id));
+}
+
+function tellFortune(){
+  const id = wizardId();
+  const n = NPCS.find(o => o.id === id);
+  if(!n) return;
+  if((G.cracker || 0) < FORTUNE_FEE){
+    openDialog(id, n.color, ['점을 보려면 크래커 ' + FORTUNE_FEE + '개가 필요해.',
+                             '별도 공짜로는 입을 열지 않더라고.']);
+    return;
+  }
+  G.cracker -= FORTUNE_FEE;
+  try{ sfx('coin'); updateHUD(); }catch(e){}
+  saveSoon();
+
+  const w = tomorrowWeather();
+  const coming = arrivesTomorrow();
+  const lines = ['수정구슬에 손을 얹어 볼게.\n...조용히.'];
+
+  if(w === '비') lines.push('내일은 비가 올 거야.\n물고기가 물 위로 많이 올라오는 날이지.');
+  else if(w === '안개') lines.push('내일은 안개가 짙겠어.\n멀리 있는 게 잘 안 보일 거야.');
+  else lines.push('내일은 하늘이 맑아.\n나무 하기 좋은 날이겠는걸.');
+
+  if(coming.length){
+    lines.push('그리고... 파도 소리가 하나 더 들려.\n내일 누군가 해변으로 떠밀려 올 거야.');
+    lines.push('아침에 해변을 꼭 둘러봐.');
+  } else {
+    const hint = [
+      '내일은 조용한 하루가 될 것 같아.',
+      '별자리가 평소랑 똑같네.\n나쁜 일은 없겠어.',
+      '물고기가 잘 잡히는 날이 가까워 오고 있어.',
+      '곧 좋은 일이 하나 생기겠는데,\n언제인지까지는 안 보이네.'
+    ];
+    lines.push(hint[(Math.random() * hint.length) | 0]);
+  }
+  lines.push('크래커 ' + FORTUNE_FEE + '개, 잘 받았어.\n또 궁금한 게 있으면 찾아와.');
+  openDialog(id, n.color, lines);
+}
+
+/* 마법사 대화에 점 선택지 넣기 */
+const _odFortune = openDialog;
+openDialog = function(who, color, lines, opts, onEnd){
+  const wid = wizardId();
+  if(wid && opts && opts.length && isWoke(wid)
+     && !(G.flags && G.flags.houseBuilding)
+     && (who === wid || who === dispName(wid))
+     && !opts.some(o => /점을 쳐/.test((o && o.t) || ''))){
+    opts = [{t:'내일 점 보기 (크래커 ' + FORTUNE_FEE + ')', fn:tellFortune}].concat(opts);
+  }
+  return _odFortune.call(this, who, color, lines, opts, onEnd);
+};
+
+</script>
+<script>
+
+/* =======================================================================
+   57. 섬 꾸미기 · 씨앗과 동물 · 주민 심부름
+   ======================================================================= */
+
+/* ---------------- 새 물건값 ---------------- */
+PRICE.honey = 70;
+PRICE.egg   = 45;
+PRICE.shell = 34;
+
+const DECO = {
+  path:   {name:'돌길',         price:40,  desc:'밟고 다닐 납작한 돌 하나',       many:true},
+  wall:   {name:'돌담',         price:90,  desc:'낮게 쌓은 돌담 한 칸',           many:true},
+  lamp:   {name:'가로등',       price:210, desc:'밤이 되면 혼자 불이 켜진다',     many:true},
+  bridge: {name:'나무 다리',    price:280, desc:'물 위에 걸쳐 놓는 작은 다리',    many:true},
+  pond:   {name:'작은 연못',    price:430, desc:'반짝이는 물웅덩이. 밤엔 달이 비친다'},
+  tree:   {name:'나무 묘목',    price:160, desc:'심으면 벨 수 있는 나무가 된다',  many:true},
+  seed:   {name:'열매 나무 씨앗',price:190, desc:'심으면 열매가 계속 열린다',     many:true},
+  hive:   {name:'벌통',         price:620, desc:'아침마다 꿀이 모인다'},
+  coop:   {name:'닭장',         price:760, desc:'아침마다 달걀이 생긴다'}
+};
+const DECO_GARDEN = ['path','wall','lamp','bridge','pond'];
+const DECO_LIFE   = ['tree','seed','hive','coop'];
+
+/* ---------------- 저장 ---------------- */
+const _snap57 = snapshot;
+snapshot = function(){
+  const o = _snap57.apply(this, arguments);
+  o.deco   = (G.deco || []).map(d=>({k:d.k, x:+d.x.toFixed(2), z:+d.z.toFixed(2),
+                                     r:+(d.r||0).toFixed(2), ready:!!d.ready}));
+  o.honey  = G.honey || 0;
+  o.eggs   = G.eggs  || 0;
+  o.errand = G.errand || null;
+  return o;
+};
+const _apply57 = applySnapshot;
+applySnapshot = function(d){
+  _apply57.apply(this, arguments);
+  G.deco   = (d && d.deco) || [];
+  G.honey  = (d && d.honey) || 0;
+  G.eggs   = (d && d.eggs)  || 0;
+  G.errand = (d && d.errand) || null;
+};
+
+/* ---------------- 꾸민 것 세우기 ---------------- */
+let myDeco = null;
+
+function decoMesh(k){
+  const g = new THREE.Group();
+  const C = c => new THREE.Color(c).convertSRGBToLinear();
+
+  if(k === 'path'){
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.14, 7),
+      new THREE.MeshLambertMaterial({color:C(0xa8a296)}));
+    m.position.y = 0.06; m.receiveShadow = true; g.add(m);
+
+  } else if(k === 'wall'){
+    const m = new THREE.MeshLambertMaterial({color:C(0x9a948a)});
+    for(let i=0;i<3;i++){
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.52,0.34,0.46), m);
+      s.position.set(-0.52 + i*0.52, 0.17, 0); s.castShadow = true; g.add(s);
+    }
+    for(let i=0;i<2;i++){
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.32,0.44), m);
+      s.position.set(-0.26 + i*0.52, 0.5, 0); s.castShadow = true; g.add(s);
+    }
+
+  } else if(k === 'lamp'){
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,2.5,7),
+      new THREE.MeshLambertMaterial({color:C(0x4a4238)}));
+    pole.position.y = 1.25; pole.castShadow = true; g.add(pole);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26,12,10),
+      new THREE.MeshBasicMaterial({color:C(0xffe2a0), fog:false}));
+    head.position.y = 2.56; g.add(head);
+    const lt = new THREE.PointLight(0xffd68a, 0, 9);
+    lt.position.y = 2.56; g.add(lt);
+    g.userData.lamp = {head, lt};
+
+  } else if(k === 'bridge'){
+    const w = new THREE.MeshLambertMaterial({color:C(0x8a5f36)});
+    for(let i=0;i<7;i++){
+      const pl = new THREE.Mesh(new THREE.BoxGeometry(2.6,0.12,0.42), w);
+      pl.position.set(0, 0.22, -1.35 + i*0.45); pl.castShadow = true; g.add(pl);
+    }
+    [-1.2,1.2].forEach(sx=>{
+      for(let i=0;i<3;i++){
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.7,6), w);
+        p.position.set(sx, 0.5, -1.2 + i*1.2); g.add(p);
+      }
+      const r = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,2.7), w);
+      r.position.set(sx, 0.82, 0); g.add(r);
+    });
+
+  } else if(k === 'pond'){
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.5,0.2,8,20),
+      new THREE.MeshLambertMaterial({color:C(0x9a948a)}));
+    rim.rotation.x = Math.PI/2; rim.position.y = 0.1; g.add(rim);
+    const wat = new THREE.Mesh(new THREE.CircleGeometry(1.5, 22),
+      new THREE.MeshBasicMaterial({color:C(0x4fb6d8), transparent:true, opacity:0.86, fog:false}));
+    wat.rotation.x = -Math.PI/2; wat.position.y = 0.12; g.add(wat);
+    g.userData.pond = wat;
+
+  } else if(k === 'hive'){
+    const m = new THREE.MeshLambertMaterial({color:C(0xd8a657)});
+    for(let i=0;i<3;i++){
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.52-i*0.07, 0.56-i*0.07, 0.3, 10), m);
+      s.position.y = 0.2 + i*0.3; s.castShadow = true; g.add(s);
+    }
+    const top = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.3, 10),
+      new THREE.MeshLambertMaterial({color:C(0x8a5f36)}));
+    top.position.y = 1.22; g.add(top);
+
+  } else if(k === 'coop'){
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.9,1.2),
+      new THREE.MeshLambertMaterial({color:C(0xc9ab7e)}));
+    body.position.y = 0.45; body.castShadow = true; g.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.6, 4),
+      new THREE.MeshLambertMaterial({color:C(0xc06a5a)}));
+    roof.position.y = 1.2; roof.rotation.y = Math.PI/4; roof.castShadow = true; g.add(roof);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12),
+      new THREE.MeshBasicMaterial({color:C(0x2a1f18), fog:false}));
+    hole.position.set(0, 0.42, 0.61); g.add(hole);
+  }
+  return g;
+}
+
+function decoLabel(d){
+  if(d.k === 'hive') return d.ready ? '꿀 모으기' : '벌통 (내일 또 와)';
+  if(d.k === 'coop') return d.ready ? '달걀 줍기' : '닭장 (내일 또 와)';
+  return null;
+}
+
+function buildDeco(){
+  if(myDeco){ scene.remove(myDeco); myDeco = null; }
+  for(let i = INTERACT.length-1; i >= 0; i--){
+    if(INTERACT[i].type === 'deco') INTERACT.splice(i,1);
+  }
+  if(!G.deco) G.deco = [];
+  myDeco = new THREE.Group();
+  scene.add(myDeco);
+
+  G.deco.forEach(d=>{
+    if(d.k === 'tree' || d.k === 'seed') return;      // 얘들은 진짜 나무/덤불로 심는다
+    const g = decoMesh(d.k);
+    g.position.set(d.x, heightAt(d.x, d.z), d.z);
+    g.rotation.y = d.r || 0;
+    myDeco.add(g);
+    d.obj = g;
+    const lab = decoLabel(d);
+    if(lab){
+      INTERACT.push({type:'deco', x:d.x, z:d.z, y:heightAt(d.x,d.z)+1.0,
+                     obj:g, label:lab, data:d});
+      SOLIDS.push({x:d.x, z:d.z, r:0.8});
+    } else if(d.k === 'lamp' || d.k === 'pond'){
+      SOLIDS.push({x:d.x, z:d.z, r: d.k==='pond' ? 1.5 : 0.35});
+    }
+  });
+}
+
+/* 심은 나무와 열매 나무는 진짜로 벨 수 있게 */
+function plantFromSave(){
+  if(!G.deco) return;
+  G.deco.forEach(d=>{
+    if(d.planted) return;
+    if(d.k === 'tree'){ growTree(d.x, d.z); d.planted = true; }
+    else if(d.k === 'seed'){ growBush(d.x, d.z); d.planted = true; }
+  });
+}
+function growTree(x, z){
+  const keys = ['t_willow','t_pine','t_palm'];
+  const key = keys[(Math.random()*keys.length)|0];
+  const g = new THREE.Group();
+  const sp = makeTreeSprite(key, 4.4 + Math.random()*1.4);
+  sp.rotation.y = Math.random()*TAU;
+  g.add(sp);
+  g.position.set(x, heightAt(x,z), z);
+  g.userData.artDone = true;
+  g.userData.treeKey = key;
+  scene.add(g);
+  const data = {alive:true, hp:3, obj:g, x, z, stump:null};
+  trees.push(data);
+  INTERACT.push({type:'tree', x, z, y:heightAt(x,z)+1.5, obj:g, label:'나무 베기', data});
+  SOLIDS.push({x, z, r:0.9});
+  return data;
+}
+function growBush(x, z){
+  const g = makeBushArt(x, z);
+  g.userData.artDone = true;
+  scene.add(g);
+  const data = {ripe:true, regrow:0, obj:g, berries:g};
+  bushes.push(data);
+  INTERACT.push({type:'bush', x, z, y:heightAt(x,z)+0.9, obj:g, label:'열매 따기', data});
+  return data;
+}
+
+const _gen57 = generateWorld;
+generateWorld = function(){
+  const r = _gen57.apply(this, arguments);
+  try{ buildDeco(); plantFromSave(); }catch(e){}
+  return r;
+};
+
+/* 가로등과 연못은 밤에 살아난다 */
+const _amb57 = ambient;
+ambient = function(t, dt){
+  _amb57.apply(this, arguments);
+  if(!myDeco) return;
+  const night = (typeof isNight === 'function') ? isNight() : false;
+  myDeco.children.forEach(g=>{
+    const L = g.userData.lamp;
+    if(L){
+      L.lt.intensity = night ? 1.5 : 0;
+      L.head.material.color.setHex(night ? 0xffe2a0 : 0x6a6458);
+    }
+    const w = g.userData.pond;
+    if(w) w.material.opacity = 0.78 + Math.sin(t*1.4 + g.position.x)*0.08;
+  });
+};
+
+/* ---------------- 놓기 모드 ---------------- */
+const PLACE = {on:false, kind:null, ghost:null};
+
+function placeSpotOK(x, z){
+  const sd = (typeof landDist === 'function') ? landDist(x, z) : 10;
+  if(PLACE.kind === 'bridge') return true;          // 다리는 물 위에 놓는다
+  if(sd === null || sd < 1.0) return false;
+  return heightAt(x, z) >= 0.2;
+}
+function placeAim(){
+  const a = P.yaw !== undefined ? P.yaw : (player ? player.rotation.y : 0);
+  const d = 2.8;
+  return {x: P.pos.x + Math.sin(a)*d, z: P.pos.z + Math.cos(a)*d, r: a};
+}
+
+function startPlacing(kind){
+  if(PLACE.on) stopPlacing(true);
+  PLACE.on = true; PLACE.kind = kind;
+  let g;
+  if(kind === 'tree'){ g = new THREE.Group(); g.add(makeTreeSprite('t_willow', 4.0)); }
+  else if(kind === 'seed'){ g = makeBushArt(0, 0); }
+  else g = decoMesh(kind);
+  g.traverse(o=>{
+    if(o.material){
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 0.55;
+      o.material.depthWrite = false;
+    }
+    if(o.isLight) o.intensity = 0;
+  });
+  PLACE.ghost = g;
+  scene.add(g);
+  placeBar(true);
+  toast('놓고 싶은 곳으로 걸어가서\n"여기 놓기"를 눌러', 'good');
+}
+
+function stopPlacing(silent){
+  if(PLACE.ghost){ scene.remove(PLACE.ghost); PLACE.ghost = null; }
+  const k = PLACE.kind;
+  PLACE.on = false; PLACE.kind = null;
+  placeBar(false);
+  if(!silent && k){
+    G.cracker += DECO[k].price;
+    try{ updateHUD(); }catch(e){}
+    saveSoon();
+    toast('그만뒀어. 크래커는 돌려줄게', 'good');
+  }
+}
+
+function confirmPlace(){
+  if(!PLACE.on) return;
+  const a = placeAim();
+  if(!placeSpotOK(a.x, a.z)){ toast('여기엔 못 놔. 땅 위로 가 보자', 'bad'); return; }
+  const k = PLACE.kind;
+  if(!G.deco) G.deco = [];
+  const d = {k, x:a.x, z:a.z, r:a.r, ready:false};
+  G.deco.push(d);
+  if(k === 'tree'){ growTree(a.x, a.z); d.planted = true; }
+  else if(k === 'seed'){ growBush(a.x, a.z); d.planted = true; }
+  else { buildDeco(); }
+  try{ sfx('coin'); }catch(e){}
+  toast(DECO[k].name + '을(를) 놓았다', 'good');
+  const many = DECO[k].many;
+  PLACE.kind = null;
+  stopPlacing(true);
+  saveSoon();
+  if(many && G.cracker >= DECO[k].price){
+    setTimeout(()=>{
+      openModal('또 놓을까?', ['또 놓기'], (tab, body)=>{
+        const t = document.createElement('div'); t.className='tip';
+        t.textContent = DECO[k].name + '을(를) 하나 더 놓을 수 있어.\n크래커 ' + DECO[k].price + '개.';
+        body.appendChild(t);
+        body.appendChild(rowEl({
+          name:'하나 더 놓기', desc:'크래커 ' + DECO[k].price, btnText:'사기', swatch:'#7fd6a0',
+          onClick:()=>{
+            G.cracker -= DECO[k].price; updateHUD(); saveSoon();
+            $('modal').classList.add('hidden'); startPlacing(k);
+          }
+        }));
+        body.appendChild(rowEl({
+          name:'이제 그만', desc:'놓기를 끝낸다', btnText:'닫기', swatch:'#b0a898',
+          onClick:()=>{ $('modal').classList.add('hidden'); }
+        }));
+      });
+    }, 500);
+  }
+}
+
+function placeBar(show){
+  let b = $('placebar');
+  if(!show){ if(b) b.remove(); return; }
+  if(b) return;
+  b = document.createElement('div');
+  b.id = 'placebar';
+  b.innerHTML = '<span id="pb-tx"></span>'
+              + '<button id="pb-ok">여기 놓기</button>'
+              + '<button id="pb-no">그만두기</button>';
+  document.body.appendChild(b);
+  b.querySelector('#pb-ok').addEventListener('click', e=>{ e.preventDefault(); confirmPlace(); });
+  b.querySelector('#pb-no').addEventListener('click', e=>{ e.preventDefault(); stopPlacing(false); });
+  b.querySelector('#pb-tx').textContent = DECO[PLACE.kind] ? DECO[PLACE.kind].name : '놓기';
+}
+
+const _amb57b = ambient;
+ambient = function(t, dt){
+  _amb57b.apply(this, arguments);
+  if(!PLACE.on || !PLACE.ghost) return;
+  const a = placeAim();
+  PLACE.ghost.position.set(a.x, heightAt(a.x, a.z), a.z);
+  PLACE.ghost.rotation.y = a.r;
+  const ok = placeSpotOK(a.x, a.z);
+  PLACE.ghost.traverse(o=>{
+    if(o.material && o.material.opacity !== undefined) o.material.opacity = ok ? 0.6 : 0.22;
+  });
+};
+
+/* ---------------- 꿀 · 달걀 모으기 ---------------- */
+function collectDeco(it){
+  const d = it.data;
+  if(!d || !d.ready){ toast('아직 안 찼어. 내일 아침에 와 보자'); return; }
+  d.ready = false;
+  if(d.k === 'hive'){
+    const n = 1 + ((Math.random()*2)|0);
+    G.honey = (G.honey||0) + n;
+    toast('꿀 ' + n + '개를 모았다', 'good');
+  } else {
+    G.eggs = (G.eggs||0) + 1;
+    toast('달걀 1개를 주웠다', 'good');
+  }
+  try{ sfx('coin'); updateHUD(); }catch(e){}
+  buildDeco();
+  saveSoon();
+}
+
+const _doAct57 = doAction;
+doAction = function(){
+  if(nearest && nearest.type === 'deco'){ collectDeco(nearest); return; }
+  return _doAct57.apply(this, arguments);
+};
+
+/* 아침마다 벌통과 닭장이 찬다 */
+const _roll57 = rollWeather;
+rollWeather = function(){
+  const r = _roll57.apply(this, arguments);
+  let n = 0;
+  (G.deco || []).forEach(d=>{
+    if((d.k === 'hive' || d.k === 'coop') && !d.ready){ d.ready = true; n++; }
+  });
+  if(n){ try{ buildDeco(); }catch(e){} toast('벌통과 닭장에 뭔가 생겼어'); }
+  newErrand();
+  saveSoon();
+  return r;
+};
+
+/* ---------------- 팔기 목록에 꿀 · 달걀 ---------------- */
+const _sell57 = sellItem;
+sellItem = function(it){
+  if(it && it.k === 'honey'){
+    const g = (G.honey||0) * PRICE.honey; G.honey = 0;
+    G.cracker += g; try{ sfx('coin'); updateHUD(); }catch(e){} saveSoon();
+    if(g) toast('꿀을 팔아 ' + g + ' 크래커를 받았다', 'good');
+    return;
+  }
+  if(it && it.k === 'egg'){
+    const g = (G.eggs||0) * PRICE.egg; G.eggs = 0;
+    G.cracker += g; try{ sfx('coin'); updateHUD(); }catch(e){} saveSoon();
+    if(g) toast('달걀을 팔아 ' + g + ' 크래커를 받았다', 'good');
+    return;
+  }
+  return _sell57.apply(this, arguments);
+};
+
+/* ---------------- 가게 ---------------- */
+openShop = function(){
+  openModal('모모의 좌판', ['도구','팔기','집 안 가구','섬 꾸미기','씨앗 · 동물'], (tab, body)=>{
+
+    if(tab === 0){
+      Object.keys(TOOLS).forEach(k=>{
+        const T = TOOLS[k], t = toolState(k);
+        const can = G.cracker >= T.price;
+        body.appendChild(rowEl({
+          name:T.name, desc:T.desc,
+          right: t.owned ? ('남은 횟수 ' + toolLeft(k)) : (T.price + ''),
+          btnText: t.owned ? '가지고 있음' : '사기',
+          disabled: t.owned || !can,
+          swatch: k === 'axe' ? '#b0b6c0' : '#8a5f36',
+          onClick:()=>{
+            G.cracker -= T.price; t.owned = true; t.uses = 0;
+            sfx('coin'); toast(T.name + '을(를) 샀다', 'good');
+            updateHUD(); saveSoon(); openShop();
+          }
+        }));
+      });
+      const tip = document.createElement('div'); tip.className = 'tip';
+      tip.textContent = '도구는 50번 쓰면 부러져. 부러지면 다시 살 수 있어.';
+      body.appendChild(tip);
+
+    } else if(tab === 1){
+      const items = [];
+      if(G.wood>0)  items.push({k:'wood',  n:'나무',   cnt:G.wood,  p:PRICE.wood,  col:'#8a5f36'});
+      if(G.berry>0) items.push({k:'berry', n:'열매',   cnt:G.berry, p:PRICE.berry, col:'#ef7d95'});
+      if(G.honey>0) items.push({k:'honey', n:'꿀',     cnt:G.honey, p:PRICE.honey, col:'#e8b24a'});
+      if(G.eggs>0)  items.push({k:'egg',   n:'달걀',   cnt:G.eggs,  p:PRICE.egg,   col:'#f0e4c8'});
+      FISH.forEach(f=>{ const c = G.fishBag[f.id]||0;
+        if(c>0) items.push({k:'fish', id:f.id, n:f.id, cnt:c, p:f.price, col:hex(f.color)}); });
+      if(!items.length){
+        const e = document.createElement('div'); e.className = 'none';
+        e.textContent = '팔 물건이 없어.'; body.appendChild(e); return;
+      }
+      let total = 0;
+      items.forEach(it=>{
+        total += it.cnt * it.p;
+        body.appendChild(rowEl({
+          name:it.n + ' x ' + it.cnt, desc:'개당 ' + it.p + ' 크래커',
+          right:'' + (it.cnt * it.p), swatch:it.col, btnText:'팔기',
+          onClick:()=>{ sellItem(it); openShop(); }
+        }));
+      });
+      const all = document.createElement('button');
+      all.className = 'btn gold wide';
+      all.textContent = '전부 팔기 (' + total + ' 크래커)';
+      all.addEventListener('click', ()=>{ items.forEach(sellItem); openShop(); });
+      body.appendChild(all);
+
+    } else if(tab === 2){
+      FURN_IN.forEach(f=>{
+        const have = G.indoor.includes(f.id);
+        const can = G.cracker >= f.price;
+        body.appendChild(rowEl({
+          name:f.name, desc:f.desc,
+          right: have ? '보유중' : (f.price + ''),
+          btnText: have ? '설치됨' : '사기',
+          disabled: have || !can,
+          onClick:()=>{
+            G.cracker -= f.price; G.indoor.push(f.id);
+            sfx('coin'); toast(f.name + '을(를) 놓았다', 'good');
+            refreshFurniture(); updateHUD(); saveSoon(); openShop();
+          }
+        }));
+      });
+      const tip = document.createElement('div'); tip.className = 'tip';
+      tip.textContent = '집 안 가구는 집에 들어가면 놓여 있어.';
+      body.appendChild(tip);
+
+    } else {
+      const list = (tab === 3) ? DECO_GARDEN : DECO_LIFE;
+      const col = {path:'#a8a296', wall:'#9a948a', lamp:'#ffe2a0', bridge:'#8a5f36',
+                   pond:'#4fb6d8', tree:'#3f8a4a', seed:'#ef7d95',
+                   hive:'#e8b24a', coop:'#c9ab7e'};
+      list.forEach(k=>{
+        const D = DECO[k];
+        const owned = (G.deco||[]).filter(d=>d.k === k).length;
+        const only1 = !D.many;
+        const can = G.cracker >= D.price && !(only1 && owned);
+        body.appendChild(rowEl({
+          name:D.name, desc:D.desc,
+          right: owned ? ('놓은 것 ' + owned) : (D.price + ''),
+          btnText: (only1 && owned) ? '이미 있음' : '사서 놓기',
+          disabled: !can, swatch:col[k],
+          onClick:()=>{
+            G.cracker -= D.price; updateHUD(); saveSoon();
+            $('modal').classList.add('hidden');
+            startPlacing(k);
+          }
+        }));
+      });
+      const tip = document.createElement('div'); tip.className = 'tip';
+      tip.textContent = (tab === 3)
+        ? '사면 바로 놓기가 시작돼.\n놓고 싶은 곳까지 걸어가서\n"여기 놓기"를 누르면 돼.'
+        : '나무랑 열매 나무는 심으면\n진짜로 베고 딸 수 있어.\n벌통과 닭장은 아침마다 차.';
+      body.appendChild(tip);
+    }
+  });
+};
+
+/* ---------------- 주민 심부름 ---------------- */
+const ERRANDS = [
+  {k:'wood',  n:'나무',   need:[6,14],  pay:[180,320]},
+  {k:'berry', n:'열매',   need:[4,9],   pay:[200,360]},
+  {k:'fish',  n:'물고기', need:[2,5],   pay:[240,420]},
+  {k:'honey', n:'꿀',     need:[1,3],   pay:[200,380]},
+  {k:'egg',   n:'달걀',   need:[1,3],   pay:[160,300]}
+];
+
+function haveErrandItem(k){
+  if(k === 'wood')  return G.wood || 0;
+  if(k === 'berry') return G.berry || 0;
+  if(k === 'honey') return G.honey || 0;
+  if(k === 'egg')   return G.eggs || 0;
+  let s = 0; for(const id in (G.fishBag||{})) s += G.fishBag[id];
+  return s;
+}
+function takeErrandItem(k, n){
+  if(k === 'wood'){ G.wood -= n; return; }
+  if(k === 'berry'){ G.berry -= n; return; }
+  if(k === 'honey'){ G.honey -= n; return; }
+  if(k === 'egg'){ G.eggs -= n; return; }
+  let left = n;
+  for(const id in G.fishBag){
+    while(left > 0 && G.fishBag[id] > 0){ G.fishBag[id]--; left--; }
+    if(left <= 0) break;
+  }
+}
+
+function newErrand(){
+  const v = (typeof wokeVillagers === 'function') ? wokeVillagers() : [];
+  const pool = v.filter(n => n.role !== '상인' && n.id !== '까망');
+  if(!pool.length){ G.errand = null; return; }
+  if(G.errand && !G.errand.done && G.errand.day === G.day) return;
+  const who = pool[(Math.random()*pool.length)|0];
+  const E = ERRANDS[(Math.random()*ERRANDS.length)|0];
+  // 아직 벌통·닭장이 없으면 꿀·달걀은 부탁하지 않는다
+  if((E.k === 'honey' || E.k === 'egg') &&
+     !(G.deco||[]).some(d=>d.k === (E.k === 'honey' ? 'hive' : 'coop'))){
+    return newErrand();
+  }
+  const need = E.need[0] + ((Math.random()*(E.need[1]-E.need[0]+1))|0);
+  const pay  = E.pay[0] + ((Math.random()*(E.pay[1]-E.pay[0]+1))|0);
+  G.errand = {day:G.day, npc:who.id, k:E.k, n:E.n, need, pay, took:false, done:false};
+}
+
+function errandFor(id){
+  const e = G.errand;
+  if(!e || e.done || e.npc !== id) return null;
+  return e;
+}
+
+function errandTalk(id){
+  const e = errandFor(id);
+  const n = NPCS.find(o=>o.id === id);
+  if(!e || !n) return;
+  if(!e.took){
+    e.took = true; saveSoon();
+    openDialog(id, n.color, [
+      '아, 마침 잘 왔다!\n부탁 하나만 들어줄래?',
+      e.n + ' ' + e.need + '개만 가져다 줘.\n크래커 ' + e.pay + '개 줄게!',
+      '오늘 안에 가져오면 돼.\n급한 건 아니야.'
+    ]);
+    return;
+  }
+  const have = haveErrandItem(e.k);
+  if(have < e.need){
+    openDialog(id, n.color, [
+      e.n + ' ' + e.need + '개, 아직이지?',
+      '지금 ' + have + '개 있네.\n' + (e.need - have) + '개만 더 모아 와!'
+    ]);
+    return;
+  }
+  openDialog(id, n.color, [e.n + ' 가져왔어?\n어디 보자...'], [
+    {t:e.n + ' ' + e.need + '개 준다', fn:()=>{
+      takeErrandItem(e.k, e.need);
+      G.cracker += e.pay;
+      e.done = true;
+      try{ sfx('coin'); updateHUD(); }catch(e2){}
+      saveSoon();
+      setTimeout(()=>openDialog(id, n.color, [
+        '딱 맞네! 고마워.',
+        '크래커 ' + e.pay + '개, 받아.\n내일도 부탁할 게 있을지 몰라!'
+      ]), 250);
+    }},
+    {t:'아직 안 줄래'}
+  ]);
+}
+
+/* 대화 선택지에 심부름 */
+const _odErrand = openDialog;
+openDialog = function(who, color, lines, opts, onEnd){
+  if(opts && opts.length && !(G.flags && G.flags.houseBuilding)){
+    const n = NPCS.find(o => o.id === who || dispName(o.id) === who);
+    if(n){
+      const e = errandFor(n.id);
+      const busy = opts.some(o => /심부름|준다|안 줄래/.test((o && o.t) || ''));
+      if(e && !busy){
+        const label = e.took ? '심부름 가져왔어' : '심부름 듣기';
+        opts = [{t:label, fn:()=>errandTalk(n.id)}].concat(opts);
+      }
+    }
+  }
+  return _odErrand.call(this, who, color, lines, opts, onEnd);
+};
+
+/* 처음 한 번은 바로 하나 만들어 준다 */
+setTimeout(()=>{ try{ if(!G.errand) newErrand(); }catch(e){} }, 4000);
+
+;(function(){
+  const st = document.createElement('style');
+  st.textContent = ''
+  + '#placebar{position:fixed;left:50%;transform:translateX(-50%);z-index:60;'
+  +   'bottom:max(22px,calc(env(safe-area-inset-bottom) + 18px));display:flex;align-items:center;gap:8px;'
+  +   'padding:8px 10px 8px 14px;border-radius:16px;background:rgba(42,32,56,.9);'
+  +   'border:1px solid rgba(232,192,106,.45);box-shadow:0 6px 20px rgba(0,0,0,.45)}'
+  + '#placebar span{font-family:inherit;font-size:13px;color:#f3ecd8;font-weight:700;white-space:nowrap}'
+  + '#placebar button{font-family:inherit;font-size:13px;font-weight:800;padding:8px 12px;'
+  +   'border:none;border-radius:11px;white-space:nowrap}'
+  + '#pb-ok{background:linear-gradient(160deg,#f0c469,#c8913c);color:#2a2038}'
+  + '#pb-no{background:rgba(255,255,255,.14);color:#e8e0cc}';
+  document.head.appendChild(st);
+})();
 
 </script>
 </body>
