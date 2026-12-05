@@ -7474,7 +7474,8 @@ function openMap(){
         c.textAlign='center'; c.strokeStyle='rgba(0,0,0,.7)'; c.lineWidth=3;
         c.strokeText(label,x,y-9); c.fillText(label,x,y-9); }
     };
-    if(G.houseLv > 0) dot(HOME.x, HOME.z, '#ffc94d', '집');
+    const _hp = (typeof housePos === 'function') ? housePos() : HOME;
+    if(G.houseLv > 0) dot(_hp.x, _hp.z, '#ffc94d', '집');
     else dot(HOME.x, HOME.z, '#bfe8ff', '집터');
     const cr = INTERACT.find(i=>i.type==='craft');
     if(cr) dot(cr.x, cr.z, '#c9a06a', '제작대');
@@ -10238,7 +10239,7 @@ function joinIsland(owner){
   if(!sb) return;
   if(chan){ try{ sb.removeChannel(chan); }catch(e){} chan = null; }
   for(const id in remotes){
-    if(remoteGroup && remotes[id].obj) remoteGroup.remove(remotes[id].obj);
+    if(remotes[id].obj && remotes[id].obj.parent) remotes[id].obj.parent.remove(remotes[id].obj);
     delete remotes[id];
   }
   myIsland = owner;
@@ -10264,7 +10265,16 @@ function joinIsland(owner){
     r.pos.set(payload.x, payload.y, payload.z);
     r.yaw = payload.yaw; r.anim = payload.anim || 'idle';
     r.last = performance.now();
-    r.obj.visible = !payload.inside;
+    r.inside = !!payload.inside;
+    r.obj.visible = (r.inside === !!inside);
+  });
+  chan.on('broadcast', {event:'house'}, ({payload})=>{
+    if(!payload || payload.id === myId) return;
+    try{ if(typeof gotHouse === 'function') gotHouse(payload); }catch(e){}
+  });
+  chan.on('broadcast', {event:'sky'}, ({payload})=>{
+    if(!payload || payload.id === myId) return;
+    try{ if(typeof gotSky === 'function') gotSky(payload); }catch(e){}
   });
   chan.on('broadcast', {event:'say'}, ({payload})=>{
     if(!payload || payload.id === myId) return;
@@ -10321,8 +10331,12 @@ async function goVisit(name){
   if(!d){ toast('그 섬을 못 찾았어', 'bad'); return; }
 
   if(inside){ try{ exitHouse(); }catch(e){} }
-  if(!VISIT.on) VISIT.back = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv};
+  if(!VISIT.on) VISIT.back = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv,
+                              indoor:G.indoor, weather:G.weather, clock:G.clock};
   VISIT.on = true; VISIT.host = name;
+  VISIT.hostResidents = Array.isArray(d.residents) ? d.residents : [];
+  VISIT.hostAt = (d.houseAt && typeof d.houseAt.x === 'number') ? {x:d.houseAt.x, z:d.houseAt.z} : null;
+  G.indoor = (d.indoor || []).slice();
 
   G.islandName = d.islandName || (name + '의 섬');
   G.flag     = d.flag || null;
@@ -10378,6 +10392,9 @@ addEventListener('beforeunload', ()=>{
   if(VISIT.on && VISIT.back){
     const b = VISIT.back;
     G.islandName = b.islandName; G.flag = b.flag; G.houseLv = b.houseLv || 0;
+    if(b.indoor) G.indoor = b.indoor;
+    if(b.clock !== undefined) G.clock = b.clock;
+    if(b.weather) G.weather = b.weather;
     VISIT.on = false;
     try{ _doSave52(); }catch(e){}
   }
@@ -10992,6 +11009,10 @@ goHome = function(){
   const back = VISIT.back || {};
   VISIT.on = false; VISIT.host = null; VISIT.back = null;
   if(typeof back.houseLv === 'number') G.houseLv = back.houseLv;
+  if(back.indoor) G.indoor = back.indoor;
+  if(back.clock !== undefined) G.clock = back.clock;
+  if(back.weather){ G.weather = back.weather; try{ applyWeather(); }catch(e){} }
+  VISIT.hostAt = null;
   if(inside){ try{ exitHouse(); }catch(e){} }
   applyHome();
   rebuildHome();
@@ -11275,8 +11296,10 @@ goVisit = function(name){
     // 내 섬으로 놀러가기: 저장된 섬 대신 지금 내 것을 그대로 쓴다
     if(VISIT.on){ toast('이미 놀러 와 있어'); return; }
     if(inside){ try{ exitHouse(); }catch(e){} }
-    VISIT.back = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv};
+    VISIT.back = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv,
+                  indoor:G.indoor, weather:G.weather, clock:G.clock};
     VISIT.on = true; VISIT.host = G.name;
+    VISIT.hostAt = G.houseAt || null;
     G.islandName = G.ownIslandName || '우리 섬';
     G.flag = G.ownFlag || null;
     rebuildHome();
@@ -11409,9 +11432,10 @@ function stepVillagers(t, dt){
         if(night){
           // 밤에는 집 근처로 모인다
           const a = Math.random() * TAU, r = 3 + Math.random() * 5;
-          sp = {x: HOME.x + Math.cos(a) * r, z: HOME.z + Math.sin(a) * r};
+          const hp = (typeof housePos === 'function') ? housePos() : HOME;
+          sp = {x: hp.x + Math.cos(a) * r, z: hp.z + Math.sin(a) * r};
         } else {
-          sp = npcWalkSpot(c.position.x, c.position.z) || npcWalkSpot(HOME.x, HOME.z);
+          sp = npcWalkSpot(c.position.x, c.position.z) || npcWalkSpot(((typeof housePos === 'function') ? housePos() : HOME).x, ((typeof housePos === 'function') ? housePos() : HOME).z);
         }
         if(sp){ s.tgt = sp; s.st = 'move'; s.t = 0; s.walk = 0; }
         else { s.t = 0; s.wait = 4; }
@@ -12172,6 +12196,592 @@ setTimeout(()=>{ try{ if(!G.errand) newErrand(); }catch(e){} }, 4000);
   + '#pb-no{background:rgba(255,255,255,.14);color:#e8e0cc}';
   document.head.appendChild(st);
 })();
+
+</script>
+<script>
+
+/* =======================================================================
+   58. 저장 튼튼하게 · 하늘 맞추기 · 집과 제작대 옮기기 · 집 안에서 같이 보기
+   ======================================================================= */
+
+/* ---------------- 1) 저장 ---------------- */
+const SV = {first:0, loaded:false, hintDay:-1};
+
+/* 놀러 가 있는 동안에도 내 것은 안전하게 저장한다 (섬 관련 값만 잠깐 제자리로) */
+function saveNow(){
+  if(typeof VISIT === 'object' && VISIT.on && VISIT.back){
+    const b = VISIT.back;
+    const keep = {islandName:G.islandName, flag:G.flag, houseLv:G.houseLv,
+                  indoor:G.indoor, weather:G.weather, clock:G.clock};
+    G.islandName = b.islandName; G.flag = b.flag; G.houseLv = b.houseLv || 0;
+    if(b.indoor) G.indoor = b.indoor;
+    if(b.weather) G.weather = b.weather;
+    if(b.clock !== undefined) G.clock = b.clock;
+    VISIT.on = false;
+    try{ doSave(); }
+    finally{ VISIT.on = true; Object.assign(G, keep); }
+    return;
+  }
+  doSave();
+}
+
+/* 계속 움직이는 중에도 저장이 밀리기만 하지 않게 한다 */
+saveSoon = function(){
+  const now = Date.now();
+  if(!SV.first) SV.first = now;
+  clearTimeout(saveTimer);
+  const wait = (now - SV.first > 5000) ? 40 : 1200;
+  saveTimer = setTimeout(()=>{ SV.first = 0; try{ saveNow(); }catch(e){} }, wait);
+};
+
+const _snap58 = snapshot;
+snapshot = function(){
+  const o = _snap58.apply(this, arguments);
+  o.savedAt    = Date.now();
+  o.houseAt    = G.houseAt || null;
+  o.craftAt    = G.craftAt || null;
+  o.liveHouseAt = G.liveHouseAt || null;
+  o.liveCraftAt = G.liveCraftAt || null;
+  return o;
+};
+const _apply58 = applySnapshot;
+applySnapshot = function(d){
+  _apply58.apply(this, arguments);
+  const ok = v => (v && typeof v.x === 'number' && typeof v.z === 'number') ? {x:v.x, z:v.z} : null;
+  G.houseAt     = ok(d && d.houseAt);
+  G.craftAt     = ok(d && d.craftAt);
+  G.liveHouseAt = ok(d && d.liveHouseAt);
+  G.liveCraftAt = ok(d && d.liveCraftAt);
+  if(G.houseAt || G.liveHouseAt) SV.needSpawn = true;
+};
+
+/* 온라인 저장과 이 기기 저장 중 "더 나중에 한 것"을 쓴다 */
+loadSave = async function(name){
+  let local = null;
+  try{
+    const raw = localStorage.getItem('meowland:' + name);
+    if(raw) local = JSON.parse(raw);
+  }catch(e){}
+  let remote = null;
+  if(sb){
+    try{
+      const r = await sb.from('meowland_saves').select('data').eq('name', name).maybeSingle();
+      if(r && r.data && r.data.data) remote = r.data.data;
+    }catch(e){}
+  }
+  let pick;
+  if(remote && local){
+    const tr = remote.savedAt || 0, tl = local.savedAt || 0;
+    if(tr || tl) pick = (tr >= tl) ? remote : local;
+    else pick = ((remote.day||0) >= (local.day||0)) ? remote : local;
+  } else pick = remote || local;
+  applySnapshot(pick);
+  SV.loaded = true;
+  // 이 기기 것이 더 새것이면 온라인에도 올려 둔다
+  if(pick && pick === local && remote) setTimeout(()=>{ try{ saveNow(); }catch(e){} }, 3000);
+  return !!pick;
+};
+
+/* 창을 닫거나 다른 앱으로 가도 저장 */
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && SV.loaded){ try{ saveNow(); }catch(e){} }
+});
+addEventListener('pagehide', ()=>{
+  if(SV.loaded){ try{ saveNow(); }catch(e){} }
+});
+setInterval(()=>{
+  if(SV.loaded && !document.hidden){ try{ saveNow(); }catch(e){} }
+}, 40000);
+
+
+/* ---------------- 2) 아직 못 만난 고양이한테 "할 말 있다"가 뜨던 것 ---------------- */
+/* 만난 적 있는 고양이인가 (하얀 고양이는 깨운 표시가 두 군데라 둘 다 본다) */
+function metCat(id){ return isWoke(id) || (id === '까망' && !!(G.flags && G.flags.buddyWoke)); }
+
+const _toast58 = toast;
+toast = function(msg, kind){
+  if(typeof msg === 'string' && /할 이야기가 있는 것 같다$/.test(msg)){
+    let who = null;
+    try{ const q = QUESTS[nextQuestId()]; who = q && q.npc; }catch(e){}
+    if(who && !metCat(who)){
+      // 깨우지도 않은 고양이라 말을 걸 수 없다. 쓰러진 고양이를 깨우라고 알려 준다.
+      const sleeping = NPCS.filter(n => G.day >= n.arrive && !metCat(n.id));
+      if(!sleeping.length || SV.hintDay === G.day) return;
+      SV.hintDay = G.day;
+      msg = '해변에 쓰러진 고양이가 있어.\n가서 깨워 주자';
+    }
+  }
+  return _toast58.call(this, msg, kind);
+};
+const _hud58 = updateHUD;
+updateHUD = function(){
+  _hud58.apply(this, arguments);
+  try{
+    if(G.flags && G.flags.buddyWoke && !G.flags['woke_까망']) G.flags['woke_까망'] = true;
+    NPCS.forEach(n=>{
+      const o = npcObjs[n.id];
+      if(o && o.userData.mark && !metCat(n.id)) o.userData.mark.visible = false;
+    });
+  }catch(e){}
+};
+
+
+/* ---------------- 3) 놀러 가면 그 섬 하늘을 같이 본다 ---------------- */
+function isIslandOwner(){
+  return !VISIT.on && !G.livesOn && typeof myIsland !== 'undefined' && myIsland === G.name;
+}
+function gotSky(p){
+  if(!(VISIT.on || G.livesOn)) return;          // 손님만 따라간다
+  if(p.w && p.w !== G.weather){
+    G.weather = p.w;
+    try{ applyWeather(); }catch(e){}
+  }
+  if(typeof p.c === 'number' && Math.abs(p.c - G.clock) > 2) G.clock = p.c;
+}
+setInterval(()=>{
+  if(!chan || !isIslandOwner()) return;
+  try{
+    chan.send({type:'broadcast', event:'sky',
+               payload:{id:myId, w:G.weather, c:Math.round(G.clock), d:G.day}});
+  }catch(e){}
+}, 3000);
+
+
+/* ---------------- 4) 집과 제작대를 원하는 곳에 ---------------- */
+const SW = {depth:0, real:null};
+function realHome(){ return SW.real || HOME; }
+
+function withPos(cx, cz, cy, fn){
+  if(SW.depth === 0) SW.real = {x:HOME.x, z:HOME.z, y:HOME.y};
+  const keep = {x:HOME.x, z:HOME.z, y:HOME.y};
+  SW.depth++;
+  HOME.x = cx; HOME.z = cz; HOME.y = cy;
+  try{ return fn(); }
+  finally{
+    HOME.x = keep.x; HOME.z = keep.z; HOME.y = keep.y;
+    SW.depth--;
+    if(SW.depth === 0) SW.real = null;
+  }
+}
+function realH(x, z){
+  if(SW.depth === 0) return heightAt(x, z);
+  const keep = {x:HOME.x, z:HOME.z, y:HOME.y}, r = SW.real;
+  HOME.x = r.x; HOME.z = r.z; HOME.y = r.y;
+  try{ return heightAt(x, z); }
+  finally{ HOME.x = keep.x; HOME.z = keep.z; HOME.y = keep.y; }
+}
+
+function housePos(){
+  let a = null;
+  if(typeof VISIT === 'object' && VISIT.on) a = VISIT.hostAt;
+  else a = G.livesOn ? G.liveHouseAt : G.houseAt;
+  const r = realHome();
+  return (a && typeof a.x === 'number') ? {x:a.x, z:a.z} : {x:r.x, z:r.z};
+}
+function craftPos(){
+  const h = housePos();
+  if(!(VISIT.on)){
+    const c = G.livesOn ? G.liveCraftAt : G.craftAt;
+    if(c && typeof c.x === 'number') return {x:c.x, z:c.z};
+  }
+  return {x:h.x + 5.4, z:h.z + 3.4};
+}
+
+const _bHouse58 = buildHouse;
+buildHouse = function(){
+  const h = housePos(), r = realHome();
+  if(Math.abs(h.x - r.x) < 0.01 && Math.abs(h.z - r.z) < 0.01 && SW.depth === 0)
+    return _bHouse58.apply(this, arguments);
+  const self = this, args = arguments;
+  return withPos(h.x, h.z, realH(h.x, h.z), ()=>_bHouse58.apply(self, args));
+};
+const _bCraft58 = buildCraftTable;
+buildCraftTable = function(){
+  const c = craftPos();
+  const self = this, args = arguments;
+  return withPos(c.x - 5.4, c.z - 3.4, realH(c.x, c.z), ()=>_bCraft58.apply(self, args));
+};
+const _bFlag58 = buildFlagPole;
+buildFlagPole = function(){
+  const h = housePos(), r = realHome();
+  if(Math.abs(h.x - r.x) < 0.01 && Math.abs(h.z - r.z) < 0.01 && SW.depth === 0)
+    return _bFlag58.apply(this, arguments);
+  const self = this, args = arguments;
+  return withPos(h.x, h.z, realH(h.x - 5.0, h.z + 2.0), ()=>_bFlag58.apply(self, args));
+};
+
+/* 집에서 나올 때 문 앞에 서도록 (나오는 동작은 화면이 어두워진 뒤에 일어난다) */
+const _exit58 = exitHouse;
+exitHouse = function(){
+  const h = housePos(), r = realHome();
+  if(Math.abs(h.x - r.x) < 0.01 && Math.abs(h.z - r.z) < 0.01) return _exit58.apply(this, arguments);
+  const _f = fadeOut;
+  fadeOut = function(cb){
+    return _f(function(){ withPos(h.x, h.z, realH(h.x, h.z), cb); });
+  };
+  try{ return _exit58.apply(this, arguments); }
+  finally{ fadeOut = _f; }
+};
+
+/* 집 안은 놀러 간 집 모양대로 */
+let indoorSig = '';
+const _enter58 = enterHouse;
+enterHouse = function(){
+  const sig = G.houseLv + '|' + (G.indoor || []).join(',');
+  if(sig !== indoorSig){ indoorReady = false; indoorSig = sig; }
+  return _enter58.apply(this, arguments);
+};
+
+function placeNearHouse(){
+  const h = housePos();
+  const sx = h.x + 3.5, sz = h.z + 5.0;
+  P.pos.set(sx, Math.max(heightAt(sx, sz), 0.35), sz);
+  player.position.copy(P.pos);
+  try{ CAM.target.copy(P.pos); }catch(e){}
+}
+
+/* ---- 놓을 자리 고르기 ---- */
+const MV = {on:false, kind:null, ghost:null};
+const MV_NAME = {house:'집', craft:'제작대'};
+
+function moveAim(kind){
+  const a = (P.yaw !== undefined) ? P.yaw : (player ? player.rotation.y : 0);
+  const d = kind === 'house' ? 5.4 : 3.2;
+  return {x: P.pos.x + Math.sin(a) * d, z: P.pos.z + Math.cos(a) * d, r: a};
+}
+function moveSpotWhy(x, z, kind){
+  const sd = landDist(x, z);
+  const hs = kind === 'house';
+  if(sd === null || sd < (hs ? 4 : 2.5)) return '물가라서 안 돼. 안쪽 땅으로 가 보자';
+  if(heightAt(x, z) < 0.6) return '여긴 너무 낮아. 다른 데로 가 보자';
+  const h0 = heightAt(x, z), R = hs ? 3.2 : 1.6;
+  let worst = 0;
+  for(let k = 0; k < 8; k++){
+    const b = k / 8 * TAU;
+    worst = Math.max(worst, Math.abs(heightAt(x + Math.cos(b) * R, z + Math.sin(b) * R) - h0));
+  }
+  if(worst > (hs ? 1.4 : 1.0)) return '비탈이라 안 돼. 평평한 데로 가 보자';
+  const need = hs ? 3.4 : 1.5;
+  for(const s of SOLIDS){
+    if(s.off) continue;
+    if(hs && s.house) continue;
+    if(!hs && s.craft) continue;
+    if(Math.hypot(x - s.x, z - s.z) < (s.r || 1) + need) return '뭐가 걸려. 빈 땅으로 가 보자';
+  }
+  if(!hs){
+    const h = housePos();
+    if(Math.hypot(x - h.x, z - h.z) < 3.8) return '집이랑 너무 가까워';
+  } else {
+    const c = craftPos();
+    if(Math.hypot(x - c.x, z - c.z) < 3.8) return '제작대랑 너무 가까워';
+  }
+  return null;
+}
+
+function startMove(kind){
+  if(inside || VISIT.on) return;
+  if(kind === 'house' && G.houseLv <= 0){ toast('집을 짓고 나서 옮길 수 있어'); return; }
+  if(MV.on) stopMove();
+  MV.on = true; MV.kind = kind;
+  const g = (kind === 'house')
+    ? bldSprite(G.houseLv >= 2 ? 'house2' : 'house1', G.houseLv >= 2 ? 7.0 : 6.0)
+    : bldSprite('bench', 2.6);
+  g.traverse(o=>{
+    if(o.material){
+      o.material = o.material.clone();
+      o.material.transparent = true;
+      o.material.opacity = 0.55;
+      o.material.depthWrite = false;
+      o.material.alphaTest = 0.05;
+    }
+  });
+  MV.ghost = g;
+  scene.add(g);
+  moveBar(true);
+  toast('놓고 싶은 곳으로 걸어가서\n"여기 놓기"를 눌러', 'good');
+}
+function stopMove(){
+  if(MV.ghost){ scene.remove(MV.ghost); MV.ghost = null; }
+  MV.on = false; MV.kind = null;
+  moveBar(false);
+}
+function confirmMove(){
+  if(!MV.on) return;
+  const a = moveAim(MV.kind);
+  const why = moveSpotWhy(a.x, a.z, MV.kind);
+  if(why){ toast(why, 'bad'); return; }
+  const k = MV.kind;
+  stopMove();
+  const pos = {x:+a.x.toFixed(2), z:+a.z.toFixed(2)};
+  if(k === 'house'){ if(G.livesOn) G.liveHouseAt = pos; else G.houseAt = pos; }
+  else { if(G.livesOn) G.liveCraftAt = pos; else G.craftAt = pos; }
+  try{ buildHouse(); }catch(e){}
+  try{ buildFlagPole(); }catch(e){}
+  try{ sfx('level'); }catch(e){}
+  toast(MV_NAME[k] + '을(를) 새 자리에 놓았다', 'good');
+  saveSoon();
+}
+function moveBar(show){
+  let b = document.getElementById('movebar');
+  if(!show){ if(b) b.remove(); return; }
+  if(b) return;
+  b = document.createElement('div');
+  b.id = 'movebar';
+  b.innerHTML = '<span id="mv-tx"></span><button id="mv-ok">여기 놓기</button><button id="mv-no">그만두기</button>';
+  document.body.appendChild(b);
+  b.querySelector('#mv-ok').addEventListener('click', e=>{ e.preventDefault(); confirmMove(); });
+  b.querySelector('#mv-no').addEventListener('click', e=>{ e.preventDefault(); stopMove(); });
+  b.querySelector('#mv-tx').textContent = (MV_NAME[MV.kind] || '') + ' 놓을 곳';
+}
+
+;(function(){
+  const st = document.createElement('style');
+  st.textContent = ''
+  + '#movebar{position:fixed;left:50%;transform:translateX(-50%);z-index:60;'
+  +   'bottom:max(22px,calc(env(safe-area-inset-bottom) + 18px));display:flex;align-items:center;gap:8px;'
+  +   'padding:8px 10px 8px 14px;border-radius:16px;background:rgba(42,32,56,.9);'
+  +   'border:1px solid rgba(232,192,106,.45);box-shadow:0 6px 20px rgba(0,0,0,.45)}'
+  + '#movebar span{font-family:inherit;font-size:13px;color:#f3ecd8;font-weight:700;white-space:nowrap}'
+  + '#movebar button{font-family:inherit;font-size:13px;font-weight:800;padding:8px 12px;'
+  +   'border:none;border-radius:11px;white-space:nowrap}'
+  + '#mv-ok{background:linear-gradient(160deg,#f0c469,#c8913c);color:#2a2038}'
+  + '#mv-no{background:rgba(255,255,255,.14);color:#e8e0cc}';
+  document.head.appendChild(st);
+})();
+
+const _amb58 = ambient;
+ambient = function(t, dt){
+  _amb58.apply(this, arguments);
+  if(SV.needSpawn && typeof houseGroup !== 'undefined' && houseGroup && !inside){
+    SV.needSpawn = false;
+    const h = housePos();
+    if(Math.hypot(P.pos.x - h.x, P.pos.z - h.z) > 24) placeNearHouse();
+  }
+  if(!MV.on || !MV.ghost) return;
+  const a = moveAim(MV.kind);
+  MV.ghost.position.set(a.x, heightAt(a.x, a.z), a.z);
+  const ok = !moveSpotWhy(a.x, a.z, MV.kind);
+  MV.ghost.traverse(o=>{
+    if(o.material && o.material.opacity !== undefined) o.material.opacity = ok ? 0.6 : 0.22;
+  });
+};
+
+/* 집 앞 메뉴 · 제작대 메뉴에 "옮기기" 줄 */
+function addMoveRows(body){
+  if(!body || VISIT.on) return;
+  if(G.houseLv > 0){
+    body.appendChild(rowEl({
+      name:'집 옮기기', desc:'원하는 땅에 집을 다시 놓는다 (공짜)',
+      btnText:'옮기기', swatch:'#e8c06a',
+      onClick:()=>{ $('modal').classList.add('hidden'); startMove('house'); }
+    }));
+  }
+  body.appendChild(rowEl({
+    name:'제작대 옮기기', desc:'제작대를 원하는 곳에 놓는다 (공짜)',
+    btnText:'옮기기', swatch:'#c9a06a',
+    onClick:()=>{ $('modal').classList.add('hidden'); startMove('craft'); }
+  }));
+}
+const _ohm58 = openHouseMenu;
+openHouseMenu = function(){
+  const r = _ohm58.apply(this, arguments);
+  addMoveRows($('m-body'));
+  return r;
+};
+const _ohmc58 = openHouseMenuCraft;
+openHouseMenuCraft = function(){
+  const r = _ohmc58.apply(this, arguments);
+  addMoveRows($('m-body'));
+  return r;
+};
+
+/* 이사 온 직후: 집이랑 제작대를 어디에 놓을지 */
+function movePrompt(){
+  openModal('새 섬에서 첫걸음', ['자리 정하기'], (tab, body)=>{
+    const t = document.createElement('div');
+    t.className = 'tip';
+    t.textContent = '이사 왔어! 집이랑 제작대를\n원하는 자리에 놓아 볼래?\n(나중에도 집 앞이나 제작대에서\n"옮기기"로 바꿀 수 있어)';
+    body.appendChild(t);
+    if(G.houseLv > 0){
+      body.appendChild(rowEl({
+        name:'집 놓을 곳 정하기', desc:'걸어 다니며 놓고 싶은 땅에',
+        btnText:'놓기', swatch:'#e8c06a',
+        onClick:()=>{ $('modal').classList.add('hidden'); startMove('house'); }
+      }));
+    }
+    body.appendChild(rowEl({
+      name:'제작대 놓을 곳 정하기', desc:'집 옆이 아니어도 돼',
+      btnText:'놓기', swatch:'#c9a06a',
+      onClick:()=>{ $('modal').classList.add('hidden'); startMove('craft'); }
+    }));
+    body.appendChild(rowEl({
+      name:'그대로 둘래', desc:'지금 자리가 좋아', btnText:'닫기', swatch:'#b0a898',
+      onClick:()=>{ $('modal').classList.add('hidden'); }
+    }));
+  });
+}
+
+/* 이사 · 놀러가기 앞뒤 정리 */
+const _move58 = moveToIsland;
+moveToIsland = async function(name){
+  if(VISIT.on) goHome();                      // 놀러 간 채로 이사하면 값이 꼬이지 않게 먼저 돌아온다
+  const before = G.livesOn;
+  const r = await _move58.apply(this, arguments);
+  if(G.livesOn === name && before !== name){
+    placeNearHouse();
+    setTimeout(()=>{ try{ movePrompt(); }catch(e){} }, 900);
+  }
+  return r;
+};
+const _back58 = moveBackHome;
+moveBackHome = function(){
+  if(VISIT.on) goHome();
+  const was = G.livesOn;
+  const r = _back58.apply(this, arguments);
+  if(was && !G.livesOn) placeNearHouse();
+  return r;
+};
+const _home58 = goHome;
+goHome = function(){
+  const r = _home58.apply(this, arguments);
+  if(!VISIT.on) placeNearHouse();
+  return r;
+};
+const _visit58 = goVisit;
+goVisit = async function(){
+  const r = await _visit58.apply(this, arguments);
+  if(VISIT.on) placeNearHouse();
+  return r;
+};
+
+
+/* ---------------- 5) 친구 집 안에서도 서로 보이기 ---------------- */
+function syncRemoteRooms(){
+  for(const id in remotes){
+    const r = remotes[id], o = r.obj;
+    if(!o) continue;
+    const theirs = !!r.inside;
+    if(inside && theirs){
+      if(o.parent !== indoorScene) indoorScene.add(o);
+      o.visible = true;
+    } else if(!inside && !theirs){
+      if(remoteGroup && o.parent !== remoteGroup) remoteGroup.add(o);
+      o.visible = true;
+    } else {
+      o.visible = false;
+    }
+  }
+}
+const _ur58 = updateRemotes;
+updateRemotes = function(dt, t){
+  const now = performance.now();
+  for(const id in remotes){
+    const r = remotes[id];
+    if(now - r.last > 20000 && r.obj && r.obj.parent) r.obj.parent.remove(r.obj);
+  }
+  _ur58.apply(this, arguments);
+  try{ syncRemoteRooms(); }catch(e){}
+};
+
+
+/* ---------------- 6) 이사 온 친구의 집이 그 섬에 보인다 ---------------- */
+const SHOW_GUEST_HOUSES = false;      // 일단 이사 온 친구 집은 안 보이게 (true로 바꾸면 다시 보임)
+const GH = {};                         // id -> {g, solid, last}
+function dropGuestHouse(id){
+  const e = GH[id]; if(!e) return;
+  if(e.g && e.g.parent) e.g.parent.remove(e.g);
+  const i = SOLIDS.indexOf(e.solid); if(i >= 0) SOLIDS.splice(i, 1);
+  delete GH[id];
+}
+function gotHouse(p, persist){
+  if(!SHOW_GUEST_HOUSES) return;
+  if(typeof p.x !== 'number' || typeof p.z !== 'number' || !(p.lv > 0)) return;
+  if(p.name === G.name) return;
+  const key = 'r:' + (p.name || p.id);
+  p = Object.assign({}, p, {id:key});
+  let e = GH[key];
+  if(e && e.lv !== p.lv){ dropGuestHouse(key); e = null; }
+  if(!e){
+    const g = new THREE.Group();
+    const h = bldSprite(p.lv >= 2 ? 'house2' : 'house1', p.lv >= 2 ? 7.0 : 6.0);
+    g.add(h);
+    const tag = nameTag((p.name || '친구') + '의 집', '#bfe8ff');
+    tag.position.y = (p.lv >= 2 ? 7.6 : 6.6);
+    g.add(tag);
+    scene.add(g);
+    const solid = {x:p.x, z:p.z, r:2.2, guest:p.id};
+    SOLIDS.push(solid);
+    e = GH[key] = {g, solid, lv:p.lv, last:0, x:p.x, z:p.z, persist:false};
+  }
+  if(persist) e.persist = true;
+  if(e.x !== p.x || e.z !== p.z){ e.x = p.x; e.z = p.z; e.solid.x = p.x; e.solid.z = p.z; }
+  e.g.position.set(p.x, heightAt(p.x, p.z), p.z);
+  e.g.visible = !inside;
+  e.last = performance.now();
+}
+setInterval(()=>{
+  const now = performance.now();
+  for(const id in GH){
+    if(!GH[id].persist && now - GH[id].last > 12000) dropGuestHouse(id);
+    else if(GH[id].g) GH[id].g.visible = !inside;
+  }
+  // 이사 와 사는 사람은 자기 집 자리를 그 섬에 알린다
+  if(SHOW_GUEST_HOUSES && chan && G.livesOn && !VISIT.on && typeof myIsland !== 'undefined' && myIsland === G.livesOn && G.houseLv > 0){
+    const h = housePos();
+    try{
+      chan.send({type:'broadcast', event:'house',
+                 payload:{id:myId, name:G.name, lv:G.houseLv, x:+h.x.toFixed(2), z:+h.z.toFixed(2)}});
+    }catch(e){}
+  }
+}, 3000);
+const _join58 = joinIsland;
+joinIsland = function(){
+  for(const id in GH) dropGuestHouse(id);
+  return _join58.apply(this, arguments);
+};
+
+
+/* 친구가 꺼져 있어도 집은 그대로: 저장에서 읽어 와 둔다 */
+G.residents = G.residents || [];
+function showResidents(list){
+  (list || []).forEach(r=>{ try{ gotHouse(r, true); }catch(e){} });
+}
+async function refreshResidents(){
+  if(!sb || !G.name || G.livesOn || VISIT.on) return;
+  const out = [];
+  for(const nm of (G.friends || [])){
+    const d = await fetchIsle(nm);
+    if(d && d.livesOn === G.name && d.houseLv > 0){
+      const at = d.liveHouseAt;
+      out.push({name:nm, lv:d.houseLv,
+                x: at ? at.x : HOME.x, z: at ? at.z : HOME.z});
+    }
+  }
+  G.residents = out;
+  if(!VISIT.on && !G.livesOn){ showResidents(out); saveSoon(); }
+}
+setTimeout(()=>{ if(SV.loaded){ showResidents(G.residents); refreshResidents(); } }, 6000);
+setInterval(()=>{ if(SV.loaded) refreshResidents(); }, 60000);
+
+const _snapR58 = snapshot;
+snapshot = function(){ const o = _snapR58.apply(this, arguments); o.residents = G.residents || []; return o; };
+const _applyR58 = applySnapshot;
+applySnapshot = function(d){
+  _applyR58.apply(this, arguments);
+  G.residents = (d && Array.isArray(d.residents)) ? d.residents.slice(0, 20) : [];
+};
+const _visitR58 = goVisit;
+goVisit = async function(){
+  const r = await _visitR58.apply(this, arguments);
+  if(VISIT.on) showResidents(VISIT.hostResidents);
+  return r;
+};
+const _homeR58 = goHome;
+goHome = function(){
+  const r = _homeR58.apply(this, arguments);
+  if(!VISIT.on && !G.livesOn) showResidents(G.residents);
+  return r;
+};
 
 </script>
 </body>

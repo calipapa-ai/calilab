@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>돌프의 민족</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 따뜻하고 장난스러운 크리스마스 장난감 배달앱
+   IDEA: 루돌프가 썰매로 배달해주는 겨울밤 가게
+   PICTURE: 손으로 그린 SVG 상품들, 루돌프 로고, 밤하늘 배달 추적 장면
+   COLOUR and TYPE: 트리 초록 #14532d + 산타 빨강 #d62839 + 금색 포인트 #f5b82e / Jua + Gowun Dodum
+   LAYOUT: 휴대폰 한 화면 앱 — 가입 → 가게 → 장바구니 → 배달 추적 */
+:root{color-scheme:light dark;--bg:light-dark(#fdf6ec,#0e1f17);--card:light-dark(#ffffff,#163225);--ink:light-dark(#1d2a22,#f4efe6);--sub:light-dark(#5d6b62,#b5c4b9);--green:#14532d;--red:#d62839;--gold:#f5b82e;--line:light-dark(#eadfce,#24493a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--green);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* 캘리랩 계정 (index.html, dolf-minjok.html 공통) */
+window.CLA = (function(){
+  const SB_URL = "https://cpxyozkhijzlaukbybrz.supabase.co";
+  const SB_KEY = "sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR";   /* 수파베이스 anon 키를 넣으면 모든 기기에서 같은 계정을 씀. 비어 있으면 이 기기 안에서만 */
+  const SK = "calilab:session", AK = "calilab:accounts-local", OK_ = "calilab:dolf-local";
+  const OWNER = "라니";
+  const MSG = { taken:"이미 있는 이름이야. 다른 이름으로 해줘.", bad_login:"이름이나 비밀번호가 틀렸어.", short_pw:"비밀번호는 4글자 이상!", bad_name:"이름은 1~12글자로 해줘.",
+    not_allowed:"VIP만 할 수 있어.", not_owner:"라니만 할 수 있어.", bad_token:"다시 로그인해줘.", net:"인터넷 연결을 확인해줘." };
+  const lget = (k,d)=>{ try { const v = JSON.parse(localStorage.getItem(k)); return v==null ? d : v; } catch(e){ return d; } };
+  const lput = (k,v)=>{ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  const low = s=> String(s||"").trim().toLowerCase();
+  async function hash(name, pw){
+    const data = new TextEncoder().encode("calilab|" + low(name) + "|" + pw);
+    if (crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", data); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""); }
+    let h = 0; for (const c of data) h = (h*31 + c) | 0; return String(h);
+  }
+  const uid = ()=> Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+  const info = a=> ({ name:a.name, token:a.token, vip:!!a.vip || a.name===OWNER, owner:a.name===OWNER });
+  /* 이 기기 안에서만 쓰는 대체 저장소 (수파베이스 키가 없을 때) */
+  const local = {
+    async cl_signup({p_name,p_pw}){
+      const n = String(p_name||"").trim(), all = lget(AK, {});
+      if (n.length<1 || n.length>12) throw "bad_name"; if (String(p_pw||"").length<4) throw "short_pw";
+      if (Object.keys(all).some(k=> low(k)===low(n))) throw "taken";
+      all[n] = { name:n, h:await hash(n,p_pw), vip:n===OWNER, token:uid(), at:Date.now() }; lput(AK, all); return info(all[n]);
+    },
+    async cl_login({p_name,p_pw}){
+      const all = lget(AK, {}), k = Object.keys(all).find(k=> low(k)===low(p_name));
+      if (!k || all[k].h !== await hash(k,p_pw)) throw "bad_login"; return info(all[k]);
+    },
+    async cl_me({p_token}){ const a = Object.values(lget(AK, {})).find(a=> a.token===p_token); if (!a) throw "bad_token"; return info(a); },
+    async cl_accounts({p_token}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      return Object.values(lget(AK, {})).filter(a=> a.name!==OWNER).sort((a,b)=> a.at-b.at).map(a=> ({ name:a.name, vip:!!a.vip })); },
+    async cl_set_vip({p_token,p_name,p_vip}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      const all = lget(AK, {}); if (all[p_name] && p_name!==OWNER) { all[p_name].vip = !!p_vip; lput(AK, all); } return { ok:true }; },
+    async dolf_add({p_token,p_order}){ const me = await local.cl_me({p_token}); if (!me.vip) throw "not_allowed";
+      const all = lget(OK_, []); if (!all.some(o=> o.k===p_order.k)) all.push(Object.assign({}, p_order, { owner:me.name, step:0 })); lput(OK_, all.slice(-200)); return { ok:true }; },
+    async dolf_mine({p_token}){ const me = await local.cl_me({p_token}); return lget(OK_, []).filter(o=> o.owner===me.name).sort((a,b)=> b.at-a.at); },
+    async dolf_all({p_token}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner"; return lget(OK_, []).slice().sort((a,b)=> b.at-a.at); },
+    async dolf_step({p_token,p_k}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      const all = lget(OK_, []), o = all.find(o=> o.k===p_k); if (o) o.step = Math.min(3, (o.step||0)+1); lput(OK_, all); return { ok:true }; }
+  };
+  async function rpc(fn, args){
+    if (!SB_KEY) {
+      try { return await local[fn](args); } catch(e){ throw new Error(MSG[e] || String(e)); }
+    }
+    let r;
+    try { r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, { method:"POST", headers:{ apikey:SB_KEY, "Content-Type":"application/json" }, body:JSON.stringify(args) }); }
+    catch(e){ throw new Error(MSG.net); }
+    const j = await r.json().catch(()=> null);
+    if (!r.ok) { const m = (j && j.message) || ""; const key = Object.keys(MSG).find(k=> m.indexOf(k)>=0); throw new Error(key ? MSG[key] : "문제가 생겼어. 잠깐 뒤에 다시 해줘."); }
+    return j;
+  }
+  const session = ()=> lget(SK, null);
+  const setSession = s=> s ? lput(SK, s) : (function(){ try { localStorage.removeItem(SK); } catch(e){} })();
+  async function signup(n,p){ const s = await rpc("cl_signup", { p_name:n, p_pw:p }); setSession(s); return s; }
+  async function login(n,p){ const s = await rpc("cl_login", { p_name:n, p_pw:p }); setSession(s); return s; }
+  async function refresh(){
+    const s = session(); if (!s) return null;
+    try { const me = await rpc("cl_me", { p_token:s.token }); setSession(me); return me; }
+    catch(e){ if (/다시 로그인/.test(e.message)) { setSession(null); return null; } return s; }
+  }
+  function logout(){ setSession(null); }
+  /* 닉네임이 처음이면 계정을 만들고, 있으면 로그인 */
+  async function enter(n,p){
+    try { const s = await signup(n,p); s.isNew = true; return s; }
+    catch(e){ if (e.message !== MSG.taken) throw e; }
+    try { return await login(n,p); }
+    catch(e){ if (e.message === MSG.bad_login) throw new Error("이미 누가 쓰는 닉네임이야. 내 닉네임이면 비밀번호를 다시 확인하고, 아니면 다른 닉네임으로 해줘."); throw e; }
+  }
+  return { rpc, session, signup, login, enter, logout, refresh, OWNER, shared: !!SB_KEY };
+})();
+
+/* 시크릿 게임: 캘리랩 VIP 계정만 */
+(function(){
+  var s=CLA.session();
+  if(!s||!s.vip){location.replace("index.html");return}
+  CLA.refresh().then(function(me){if(!me||!me.vip)location.replace("index.html")});
+})();
+</script>
+</head>
+<body>
+
+<style>
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(105vh) translateX(20px)}}
+.app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);box-shadow:0 0 40px #0006;display:flex;flex-direction:column}
+.top{background:var(--red);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;box-shadow:0 3px 0 #a81d2b}
+.top h1{font-size:26px;line-height:1.05;flex:1}
+.top small{display:block;font-family:"Gowun Dodum";font-size:13px;opacity:.9}
+.logo{width:48px;height:48px;flex:none}
+.home{color:#fff;font-size:13px;text-decoration:none;border:2px solid #ffffff88;border-radius:12px;padding:0 10px;min-height:44px;display:flex;align-items:center;flex:none}
+.cartbtn{position:relative;background:#fff;color:var(--red);border:0;border-radius:14px;width:48px;height:48px;display:grid;place-items:center}
+.cartbtn b{position:absolute;top:-6px;right:-6px;background:var(--gold);color:#3a2800;border-radius:99px;min-width:22px;height:22px;font-size:13px;display:grid;place-items:center;padding:0 5px}
+</style>
+<div class="snow" id="snow"></div>
+<div class="app">
+<header class="top">
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="31" fill="#fff"/>
+    <path d="M20 20 L14 8 M17 14 L10 12 M20 20 L22 7 M44 20 L50 8 M47 14 L54 12 M44 20 L42 7" stroke="#7a4a22" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="32" cy="36" rx="15" ry="17" fill="#9b6233"/>
+    <ellipse cx="18" cy="26" rx="5" ry="3" fill="#9b6233" transform="rotate(-30 18 26)"/>
+    <ellipse cx="46" cy="26" rx="5" ry="3" fill="#9b6233" transform="rotate(30 46 26)"/>
+    <ellipse cx="32" cy="44" rx="9" ry="7" fill="#d9a873"/>
+    <circle cx="26" cy="32" r="2.6" fill="#1d1d1d"/><circle cx="38" cy="32" r="2.6" fill="#1d1d1d"/>
+    <circle cx="26.8" cy="31.2" r=".9" fill="#fff"/><circle cx="38.8" cy="31.2" r=".9" fill="#fff"/>
+    <circle cx="32" cy="41" r="5" fill="#e3192f"/><circle cx="30.4" cy="39.4" r="1.6" fill="#ff8c95"/>
+  </svg>
+  <h1>돌프의 민족<small id="hello">루돌프가 썰매로 배달해요</small></h1>
+  <a href="index.html" class="home">캘리랩</a>
+  <button class="cartbtn hide" id="cartBtn" aria-label="장바구니">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.6"/><circle cx="17" cy="19.5" r="1.6"/></svg>
+    <b id="cartCount">0</b>
+  </button>
+</header>
+
+<style>
+.signup{padding:22px 20px 40px;display:flex;flex-direction:column;gap:18px}
+.hero{border-radius:24px;overflow:hidden;background:#0d2a4a}
+.hero svg{display:block;width:100%;height:auto}
+.signup h2{font-size:32px;line-height:1.1;text-wrap:balance}
+.signup p{margin:0;color:var(--sub)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:700}
+.field input{font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;display:flex;align-items:center;gap:8px}
+.chips button[aria-pressed=true]{border-color:var(--red);background:light-dark(#fde8ea,#4a1a20)}
+.chips svg{width:26px;height:26px}
+.big{background:var(--red);color:#fff;border:0;border-radius:16px;padding:15px;font-family:Jua;font-size:21px;min-height:56px;box-shadow:0 4px 0 #a81d2b}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #a81d2b}
+.big:disabled{opacity:.5}
+.err{color:var(--red);font-size:14px;min-height:1em}
+</style>
+<section class="signup" id="signup">
+  <div class="hero">
+    <svg viewBox="0 0 400 190" aria-hidden="true">
+      <defs><radialGradient id="moon" cx=".4" cy=".4"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#f5dd8c"/></radialGradient></defs>
+      <rect width="400" height="190" fill="#0d2a4a"/>
+      <circle cx="330" cy="48" r="26" fill="url(#moon)"/>
+      <g fill="#fff" opacity=".85"><circle cx="40" cy="30" r="1.6"/><circle cx="110" cy="18" r="1.2"/><circle cx="190" cy="40" r="1.5"/><circle cx="260" cy="22" r="1.2"/><circle cx="380" cy="100" r="1.4"/><circle cx="70" cy="80" r="1.1"/></g>
+      <path d="M0 150 Q100 120 200 145 T400 135 V190 H0Z" fill="#e9f1f7"/>
+      <path d="M0 165 Q120 150 240 168 T400 160 V190 H0Z" fill="#fff"/>
+      <g transform="translate(40 70)"><polygon points="30,0 60,50 0,50" fill="#1f7a43"/><polygon points="30,25 66,85 -6,85" fill="#166534"/><rect x="25" y="85" width="10" height="12" fill="#7a4a22"/><polygon points="30,-8 33,-1 40,-1 34,3 36,10 30,6 24,10 26,3 20,-1 27,-1" fill="#f5b82e"/><circle cx="22" cy="40" r="4" fill="#d62839"/><circle cx="40" cy="62" r="4" fill="#f5b82e"/><circle cx="18" cy="72" r="4" fill="#3b82f6"/></g>
+      <g transform="translate(250 120)"><rect x="0" y="10" width="90" height="40" fill="#c9844a"/><polygon points="-8,12 45,-20 98,12" fill="#d62839"/><path d="M-8 12 L45 -20 L98 12" stroke="#fff" stroke-width="5" fill="none"/><rect x="36" y="24" width="18" height="26" fill="#6b3b1a"/><rect x="10" y="20" width="16" height="14" fill="#ffe08a"/><rect x="64" y="20" width="16" height="14" fill="#ffe08a"/></g>
+      <g transform="translate(150 60)">
+        <path d="M0 22 Q40 34 80 22" stroke="#f5b82e" stroke-width="2" fill="none"/>
+        <ellipse cx="0" cy="22" rx="13" ry="8" fill="#9b6233"/><circle cx="-12" cy="14" r="6" fill="#9b6233"/><circle cx="-17" cy="13" r="2.6" fill="#ff2b3d"/><path d="M-9 8 l-2 -8 M-9 4 l-5 -2 M-7 8 l3 -8" stroke="#7a4a22" stroke-width="2" stroke-linecap="round"/><path d="M-6 28 l-4 8 M6 28 l3 8" stroke="#7a4a22" stroke-width="3" stroke-linecap="round"/>
+        <path d="M70 14 h34 q8 0 8 10 q0 10 -10 10 h-34z" fill="#d62839"/><path d="M68 36 h44" stroke="#f5b82e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="90" cy="6" r="8" fill="#f2c9a0"/><path d="M82 4 q8 -16 16 0z" fill="#d62839"/><circle cx="99" cy="-6" r="3" fill="#fff"/><ellipse cx="90" cy="12" rx="7" ry="5" fill="#fff"/>
+        <rect x="74" y="4" width="10" height="10" fill="#3b82f6"/><rect x="74" y="8" width="10" height="2" fill="#f5b82e"/>
+      </g>
+    </svg>
+  </div>
+  <h2>메리 크리스마스! 먼저 계정을 만들어요</h2>
+  <p>루돌프가 어디로 날아가야 할지 알려줘.</p>
+  <div id="form" class="signup" style="padding:0">
+    <div class="field"><label for="nick">이름 (닉네임)</label><input id="nick" maxlength="12" placeholder="예: 라니" autocomplete="off"></div>
+    <div class="field"><label for="addr">배달 받을 곳</label><input id="addr" maxlength="24" placeholder="예: 우리집 거실 트리 앞" autocomplete="off"></div>
+    <div class="field"><label>나의 크리스마스 친구 고르기</label>
+      <div class="chips" id="pets"></div></div>
+    <div class="err" id="err"></div>
+    <button class="big" type="button" id="join">가입하고 쇼핑하기</button>
+  </div>
+</section>
+
+<style>
+.shop{padding:18px 16px 120px}
+.welcome{background:var(--green);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.welcome svg{width:52px;height:52px;flex:none}
+.welcome h2{font-size:22px;line-height:1.15}
+.welcome p{margin:2px 0 0;font-size:14px;opacity:.9}
+.sec{font-size:22px;margin:4px 4px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.item{background:var(--card);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:6px;border:2px solid var(--line);position:relative}
+.item.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}
+.pic{aspect-ratio:1;border-radius:16px;background:light-dark(#fff3e2,#20402f);display:grid;place-items:center}
+.item.wide .pic{width:44%;flex:none}
+.pic svg{width:86%;height:86%}
+.item h3{font-size:18px;line-height:1.2}
+.item p{margin:0;font-size:14px;color:var(--sub)}
+.price{font-family:Jua;font-size:18px;color:var(--red);white-space:nowrap}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.add{background:var(--green);color:#fff;border:0;border-radius:12px;min-width:44px;height:44px;font-size:24px;line-height:1}
+.tag{position:absolute;top:10px;left:10px;background:var(--gold);color:#3a2800;font-size:13px;border-radius:99px;padding:2px 10px;font-weight:700}
+.bump{animation:bump .35s}
+@keyframes bump{50%{transform:scale(1.15)}}
+.bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:6}
+.bar .big{width:100%}
+</style>
+<section class="shop hide" id="shop">
+  <div class="welcome"><div id="petBig"></div><div style="flex:1"><h2 id="welTitle">반가워!</h2><p id="welAddr"></p></div><button class="out" data-out>이름 바꾸기</button></div>
+  <button class="big hide" id="myTrack" style="width:100%;margin-bottom:18px;background:var(--gold);color:#3a2800;box-shadow:0 4px 0 #b9861a">내 선물 배달 상황 보기</button>
+  <h2 class="sec">산타 할아버지네 장난감 가게</h2>
+  <div class="grid" id="grid"></div>
+  <p style="font-size:13px;color:var(--sub);margin:14px 4px 0">가격은 놀이용 눈송이 코인이야. 진짜 돈은 안 나가.</p>
+</section>
+<div class="bar hide" id="bar"><button class="big" id="goCart">장바구니 보기</button></div>
+
+<style>
+.sheetbg{position:fixed;inset:0;background:#0008;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:min(480px,100%);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h2{font-size:26px;margin-bottom:12px}
+.line{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed var(--line)}
+.line .mini{width:52px;height:52px;flex:none;background:light-dark(#fff3e2,#20402f);border-radius:12px;display:grid;place-items:center}
+.line .mini svg{width:44px;height:44px}
+.line .nm{flex:1;font-weight:700;line-height:1.25}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.qty span{min-width:22px;text-align:center;font-family:Jua;font-size:18px}
+.sum{display:flex;justify-content:space-between;font-family:Jua;font-size:22px;margin:16px 0}
+.empty{text-align:center;color:var(--sub);padding:20px 0}
+.ghost{background:none;border:0;color:var(--sub);width:100%;min-height:44px;margin-top:6px}
+</style>
+<div class="sheetbg hide" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT">
+  <div class="sheet">
+    <h2 id="sheetT">장바구니</h2>
+    <div id="lines"></div>
+    <div class="sum"><span>합계</span><span id="total">0</span></div>
+    <button class="big" id="order" style="width:100%">루돌프야, 배달 부탁해!</button>
+    <button class="ghost" id="close">더 구경할래</button>
+  </div>
+</div>
+
+<style>
+.track{padding:18px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.sky{border-radius:24px;overflow:hidden;background:#0b1d3a}
+.sky svg{display:block;width:100%;height:auto}
+.track h2{font-size:28px;line-height:1.1;text-wrap:balance}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;border:2px solid var(--line);color:var(--sub)}
+.steps li i{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);flex:none;display:grid;place-items:center}
+.steps li.on{color:var(--ink);border-color:var(--gold)}
+.steps li.on i{background:var(--gold);border-color:var(--gold)}
+.steps li.on i::after{content:"";width:8px;height:14px;border:solid #3a2800;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+.receipt{background:var(--card);border-radius:16px;padding:14px;border:2px solid var(--line);font-size:15px}
+</style>
+<section class="track hide" id="track">
+  <div class="sky">
+    <svg viewBox="0 0 400 220" id="skySvg" aria-hidden="true">
+      <rect width="400" height="220" fill="#0b1d3a"/>
+      <g fill="#fff"><circle cx="30" cy="25" r="1.5"/><circle cx="90" cy="60" r="1.2"/><circle cx="160" cy="20" r="1.6"/><circle cx="230" cy="50" r="1.1"/><circle cx="300" cy="18" r="1.4"/><circle cx="370" cy="45" r="1.2"/></g>
+      <g transform="translate(14 110)"><rect x="0" y="20" width="70" height="90" fill="#5a3a2a"/><polygon points="-6,22 35,-6 76,22" fill="#e8eef3"/><rect x="18" y="40" width="34" height="26" fill="#ffd36b"/><text x="35" y="96" fill="#fff" font-family="Jua" font-size="12" text-anchor="middle">작업실</text></g>
+      <path d="M60 110 Q200 10 330 120" stroke="#ffffff33" stroke-width="2" stroke-dasharray="4 6" fill="none"/>
+      <g transform="translate(300 120)"><rect x="0" y="20" width="80" height="80" fill="#c9844a"/><polygon points="-8,22 40,-12 88,22" fill="#d62839"/><rect x="30" y="58" width="20" height="42" fill="#6b3b1a"/><rect x="8" y="34" width="18" height="16" fill="#ffe08a"/><rect x="54" y="34" width="18" height="16" fill="#ffe08a"/><text x="40" y="-16" fill="#fff" font-family="Jua" font-size="12" text-anchor="middle" id="homeName">우리집</text></g>
+      <path d="M0 200 Q200 180 400 200 V220 H0Z" fill="#fff"/>
+      <g id="sled">
+        <path d="M-30 6 Q0 16 30 6" stroke="#f5b82e" stroke-width="1.5" fill="none"/>
+        <ellipse cx="-30" cy="6" rx="11" ry="7" fill="#9b6233"/><circle cx="-40" cy="-1" r="5" fill="#9b6233"/><circle cx="-45" cy="-1" r="2.6" fill="#ff2b3d"><animate attributeName="opacity" values="1;.4;1" dur="1s" repeatCount="indefinite"/></circle>
+        <path d="M-38 -5 l-2 -7 M-38 -8 l-4 -2 M-36 -5 l2 -7" stroke="#7a4a22" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M18 -2 h26 q7 0 7 8 q0 8 -8 8 h-25z" fill="#d62839"/><path d="M16 16 h36" stroke="#f5b82e" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="22" y="-10" width="11" height="11" fill="#3b82f6"/><rect x="26.5" y="-10" width="2" height="11" fill="#f5b82e"/>
+        <circle cx="40" cy="-8" r="6" fill="#f2c9a0"/><path d="M34 -10 q6 -12 12 0z" fill="#d62839"/><ellipse cx="40" cy="-4" rx="5" ry="3.5" fill="#fff"/>
+      </g>
+    </svg>
+  </div>
+  <h2 id="trackT">루돌프가 날아가는 중!</h2>
+  <p class="note" id="waitNote" style="font-size:15px;margin-top:-8px"></p>
+  <ol class="steps" id="steps"></ol>
+  <div class="receipt" id="receipt"></div>
+  <button class="big" id="again">가게로 돌아가기</button>
+</section>
+
+<style>
+.out{background:#ffffff22;color:#fff;border:2px solid #ffffff66;border-radius:12px;min-height:44px;padding:0 12px;flex:none;font-size:14px}
+.santa{padding:18px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.shead{background:var(--red);color:#fff;border-radius:20px;padding:16px 18px;display:flex;gap:12px;align-items:center}
+.shead svg{width:60px;height:60px;flex:none}
+.shead h2{font-size:24px;line-height:1.15}
+.shead p{margin:2px 0 0;font-size:14px;opacity:.9}
+.tot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tot div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 4px;text-align:center}
+.tot svg{width:100%;height:auto;max-width:56px}
+.tot b{display:block;font-family:Jua;font-size:22px;color:var(--red)}
+.tot span{display:block;font-size:13px;color:var(--sub);line-height:1.2}
+.ord{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px}
+.ord h3{font-size:19px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ord h3 small{font-family:"Gowun Dodum";font-size:13px;color:var(--sub)}
+.ord .where{color:var(--sub);font-size:14px;margin:2px 0 8px}
+.ord .its{display:flex;flex-wrap:wrap;gap:6px}
+.ord .its span{display:flex;align-items:center;gap:4px;background:light-dark(#fff3e2,#20402f);border-radius:12px;padding:4px 10px 4px 4px;font-size:14px}
+.ord .its svg{width:30px;height:30px}
+.note{font-size:13px;color:var(--sub);margin:0}
+.adv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:2px dashed var(--line);flex-wrap:wrap}
+.adv .dots{display:flex;gap:5px;align-items:center;font-size:14px}
+.adv .dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}
+.adv .dots i.on{background:var(--gold)}
+.adv button{background:var(--green);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-family:Jua;font-size:16px}
+.adv button:disabled{background:var(--line);color:var(--sub)}
+</style>
+<section class="santa hide" id="santa">
+  <div class="shead"><div id="santaPic"></div><div style="flex:1"><h2>산타라니의 주문 장부</h2><p id="sStatus">주문을 모으는 중...</p></div><button class="out" data-out>나가기</button></div>
+  <h2 class="sec" style="margin:0 4px">지금까지 팔린 것</h2>
+  <div class="tot" id="tot"></div>
+  <h2 class="sec" style="margin:0 4px">누가 뭘 샀을까</h2>
+  <div id="ords" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 눈 내리기
+$('snow').innerHTML=Array.from({length:40},()=>`<i style="left:${Math.random()*100}%;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*14}s;transform:scale(${.5+Math.random()})"></i>`).join('');
+
+// 그림들
+const ball=(c1,c2,deco)=>`<svg viewBox="0 0 100 100"><defs><radialGradient id="g${c1.slice(1)}" cx=".35" cy=".35"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs><path d="M50 4 v14" stroke="#b08a3e" stroke-width="2"/><ellipse cx="50" cy="96" rx="26" ry="3" fill="#0002"/><rect x="42" y="16" width="16" height="10" rx="2" fill="#d4a53c"/><rect x="42" y="18" width="16" height="2" fill="#f5d77a"/><circle cx="50" cy="58" r="34" fill="url(#g${c1.slice(1)})"/>${deco}<ellipse cx="38" cy="42" rx="8" ry="5" fill="#fff" opacity=".55" transform="rotate(-35 38 42)"/></svg>`;
+const ART={
+  red:ball('#ff4d5e','#9e1424',`<path d="M17 58 q33 12 66 0" stroke="#f5d77a" stroke-width="4" fill="none"/><g fill="#fff"><circle cx="30" cy="70" r="2.5"/><circle cx="50" cy="73" r="2.5"/><circle cx="70" cy="70" r="2.5"/></g>`),
+  santa:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="96" rx="30" ry="3" fill="#0002"/><path d="M24 94 q-4 -34 26 -36 q30 2 26 36z" fill="#d62839"/><rect x="24" y="80" width="52" height="7" fill="#2b1a10"/><rect x="46" y="79" width="9" height="9" fill="#f5b82e"/><circle cx="50" cy="40" r="20" fill="#f6cfa8"/><path d="M28 34 q22 -40 46 -4 z" fill="#d62839"/><path d="M70 30 q14 -4 14 10" stroke="#d62839" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="84" cy="42" r="6" fill="#fff"/><rect x="26" y="29" width="48" height="9" rx="4.5" fill="#fff"/><circle cx="43" cy="42" r="2.4" fill="#2b1a10"/><circle cx="57" cy="42" r="2.4" fill="#2b1a10"/><circle cx="37" cy="48" r="3" fill="#ff9aa2" opacity=".7"/><circle cx="63" cy="48" r="3" fill="#ff9aa2" opacity=".7"/><g fill="#fff"><circle cx="35" cy="55" r="8"/><circle cx="65" cy="55" r="8"/><circle cx="42" cy="64" r="9"/><circle cx="58" cy="64" r="9"/><circle cx="50" cy="72" r="9"/><circle cx="50" cy="58" r="7"/></g><ellipse cx="50" cy="52" rx="7" ry="3" fill="#fff"/><circle cx="50" cy="47" r="3.5" fill="#f2a984"/></svg>`,
+  cola:`<svg viewBox="0 0 100 100"><ellipse cx="50" cy="96" rx="24" ry="3" fill="#0002"/><path d="M42 6 h16 v10 q0 6 6 14 q8 10 8 22 v34 q0 8 -8 8 h-28 q-8 0 -8 -8 v-34 q0 -12 8 -22 q6 -8 6 -14z" fill="#5a2a16"/><rect x="41" y="3" width="18" height="7" rx="2" fill="#d62839"/><path d="M28 50 h44 v22 h-44z" fill="#d62839"/><path d="M28 61 q11 -6 22 0 t22 0" stroke="#fff" stroke-width="2.5" fill="none"/><circle cx="42" cy="38" r="3" fill="#fff"/><circle cx="58" cy="38" r="3" fill="#fff"/><circle cx="42.6" cy="38.6" r="1.5" fill="#1d1d1d"/><circle cx="58.6" cy="38.6" r="1.5" fill="#1d1d1d"/><path d="M42 44 q8 8 16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="36" cy="44" r="2.6" fill="#ff8c95" opacity=".8"/><circle cx="64" cy="44" r="2.6" fill="#ff8c95" opacity=".8"/><path d="M28 56 q-12 -4 -14 -16" stroke="#5a2a16" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M72 56 q12 -4 14 -16" stroke="#5a2a16" stroke-width="5" stroke-linecap="round" fill="none"/><g fill="#fff" opacity=".7"><circle cx="38" cy="80" r="1.8"/><circle cx="56" cy="84" r="1.4"/><circle cx="62" cy="78" r="1.8"/></g><path d="M34 20 q-4 8 -2 14" stroke="#fff" stroke-width="2" opacity=".35" fill="none"/></svg>`,
+  gold:ball('#ffe17a','#b7800f',`<g stroke="#fff" stroke-width="3.5" opacity=".85"><path d="M22 44 L78 72"/><path d="M18 58 L70 86"/><path d="M30 32 L84 58"/></g><g fill="#d62839"><circle cx="50" cy="58" r="4"/></g>`),
+  big:ball('#5aa0ff','#173f9c',`<path d="M16 52 h68 M16 66 h68" stroke="#fff" stroke-width="2" opacity=".7"/><g fill="#fff"><path d="M50 50 l2 6 h6 l-5 4 2 6 -5 -4 -5 4 2 -6 -5 -4 h6z"/><circle cx="28" cy="59" r="3"/><circle cx="72" cy="59" r="3"/></g><g fill="#f5d77a"><circle cx="34" cy="80" r="2.5"/><circle cx="50" cy="84" r="2.5"/><circle cx="66" cy="80" r="2.5"/></g>`)
+};
+const PETS={
+  deer:{n:'루돌프',svg:`<svg viewBox="0 0 64 64"><path d="M20 20 L14 8 M17 14 L10 12 M44 20 L50 8 M47 14 L54 12" stroke="#7a4a22" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="32" cy="36" rx="15" ry="17" fill="#9b6233"/><ellipse cx="32" cy="44" rx="9" ry="7" fill="#d9a873"/><circle cx="26" cy="32" r="2.6" fill="#1d1d1d"/><circle cx="38" cy="32" r="2.6" fill="#1d1d1d"/><circle cx="32" cy="41" r="5" fill="#e3192f"/></svg>`},
+  snowman:{n:'눈사람',svg:`<svg viewBox="0 0 64 64"><circle cx="32" cy="44" r="16" fill="#fff" stroke="#cfdbe6" stroke-width="2"/><circle cx="32" cy="22" r="11" fill="#fff" stroke="#cfdbe6" stroke-width="2"/><rect x="22" y="6" width="20" height="5" fill="#1d1d1d"/><rect x="25" y="-3" width="14" height="10" fill="#1d1d1d"/><circle cx="28" cy="21" r="1.8" fill="#1d1d1d"/><circle cx="36" cy="21" r="1.8" fill="#1d1d1d"/><path d="M32 24 l8 2 -8 1z" fill="#f08a24"/><path d="M22 31 q10 5 20 0" stroke="#d62839" stroke-width="4" fill="none"/></svg>`},
+  bear:{n:'곰돌이',svg:`<svg viewBox="0 0 64 64"><circle cx="16" cy="18" r="8" fill="#c08048"/><circle cx="48" cy="18" r="8" fill="#c08048"/><circle cx="32" cy="34" r="20" fill="#c08048"/><ellipse cx="32" cy="42" rx="9" ry="7" fill="#f1d3a8"/><circle cx="25" cy="31" r="2.6" fill="#1d1d1d"/><circle cx="39" cy="31" r="2.6" fill="#1d1d1d"/><ellipse cx="32" cy="39" rx="3.5" ry="2.5" fill="#1d1d1d"/><path d="M14 52 h36" stroke="#d62839" stroke-width="5" stroke-linecap="round"/></svg>`}
+};
+const ITEMS=[
+  {id:'red',name:'쪼그만 트리 알맹이 (빨강)',desc:'작은 트리에 쏙 거는 반짝 빨간 구슬',p:300,tag:'인기'},
+  {id:'gold',name:'또 다른 쪼그만 알맹이 (금빛 줄무늬)',desc:'빨간 알맹이랑 짝꿍인 금색 구슬',p:300},
+  {id:'santa',name:'수염 뽕뽕 산타 인형',desc:'하얀 수염이 뽕뽕뽕! 만지면 폭신해',p:1500,tag:'산타 추천',wide:true},
+  {id:'cola',name:'행복한 콜라 인형',desc:'늘 웃고 있는 콜라병 친구, 팔도 흔들어',p:1200},
+  {id:'big',name:'큰 트리 알맹이',desc:'큰 트리 맨 앞에 거는 파란 별 구슬',p:800}
+];
+
+let user=null,cart={},pet='deer';
+try{user=JSON.parse(localStorage.getItem('dolf-user'));cart=JSON.parse(localStorage.getItem('dolf-cart'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('dolf-user',JSON.stringify(user));localStorage.setItem('dolf-cart',JSON.stringify(cart))}catch(e){}};
+const won=n=>n.toLocaleString('ko-KR')+' 코인';
+
+function drawPets(){
+  $('pets').innerHTML=Object.entries(PETS).map(([k,v])=>`<button type="button" data-pet="${k}" aria-pressed="${k===pet}">${v.svg}${v.n}</button>`).join('');
+}
+$('pets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pet=b.dataset.pet;drawPets()});
+drawPets();
+
+function join(){
+  const n=$('nick').value.trim(),a=$('addr').value.trim();
+  if(!n){$('err').textContent='이름을 적어줘야 루돌프가 알아봐!';$('nick').focus();return}
+  if(!a){$('err').textContent='어디로 배달할지 알려줘!';$('addr').focus();return}
+  user={n,a,pet};save();route();
+}
+$('join').addEventListener('click',join);
+for(const id of ['nick','addr'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();join()}});
+
+// 공유 주문 장부 (캘리랩 계정)
+const me=()=>CLA.session();
+const isSanta=()=>user&&user.n.replace(/\s/g,'')==='산타라니'&&me()&&me().owner;
+let remote=null,mine=[],localOrders=[],steps={},poll=null;
+try{localOrders=JSON.parse(localStorage.getItem('dolf-orders'))||[]}catch(e){}
+async function saveOrder(o){
+  localOrders.push(o);
+  try{localStorage.setItem('dolf-orders',JSON.stringify(localOrders.slice(-50)))}catch(e){}
+  try{await CLA.rpc('dolf_add',{p_token:me().token,p_order:o})}catch(e){toastErr(e.message)}
+}
+function toastErr(m){const r=$('sStatus');if(r&&!$('santa').classList.contains('hide'))r.textContent=m}
+const stepOf=k=>Math.min(3,Number(steps[k])||0);
+function setSteps(list){for(const o of list||[])steps[o.k]=Number(o.step)||0}
+async function pull(){
+  const s=me();if(!s)return;
+  try{
+    if(isSanta()&&!$('santa').classList.contains('hide')){
+      remote=await CLA.rpc('dolf_all',{p_token:s.token});setSteps(remote);
+      $('sStatus').textContent=CLA.shared?'모든 친구들 주문이 들어와 (몇 초마다 새로고침)':'이 기기에서 한 주문만 보여';
+      drawSanta();
+    }else if(trackK&&!$('track').classList.contains('hide')){
+      mine=await CLA.rpc('dolf_mine',{p_token:s.token});setSteps(mine);drawTrack();
+    }
+  }catch(e){toastErr(e.message)}
+}
+function startPoll(){clearInterval(poll);pull();poll=setInterval(pull,4000)}
+$('ords').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-adv]');if(!b)return;
+  const k=b.dataset.adv;b.disabled=true;
+  steps[k]=Math.min(3,stepOf(k)+1);drawSanta();
+  try{await CLA.rpc('dolf_step',{p_token:me().token,p_k:k})}catch(err){toastErr(err.message)}
+  pull();
+});
+function route(){
+  for(const id of ['signup','shop','track','santa'])$(id).classList.add('hide');
+  $('bar').classList.add('hide');$('cartBtn').classList.add('hide');$('sheet').classList.add('hide');
+  if(!user){$('signup').classList.remove('hide');$('hello').textContent='루돌프가 썰매로 배달해요';return}
+  isSanta()?openSanta():openShop();
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-out]'))return;
+  user=null;try{localStorage.removeItem('dolf-user')}catch(e){}
+  $('nick').value='';$('addr').value='';$('err').textContent='';
+  route();window.scrollTo(0,0);
+});
+function openSanta(){
+  $('santa').classList.remove('hide');$('hello').textContent='산타라니 전용 화면';
+  $('santaPic').innerHTML=ART.santa;
+  drawSanta();window.scrollTo(0,0);startPoll();
+}
+function drawSanta(){
+  const seen=new Set(),all=[];
+  for(const o of (remote||[])){if(!o||seen.has(o.k))continue;seen.add(o.k);all.push(o)}
+  all.sort((a,b)=>(b.at||0)-(a.at||0));
+  const cnt={};for(const o of all)for(const i of o.items||[])cnt[i.id]=(cnt[i.id]||0)+(Number(i.q)||0);
+  $('tot').innerHTML=ITEMS.map(it=>`<div>${ART[it.id]}<b>${cnt[it.id]||0}</b><span>${it.name.replace(/ \(.+\)/,'')}</span></div>`).join('');
+  $('ords').innerHTML=all.length?all.map(o=>{
+    const t=new Date(o.at||0),when=`${t.getMonth()+1}월 ${t.getDate()}일 ${t.getHours()}:${String(t.getMinutes()).padStart(2,'0')}`;
+    const its=(o.items||[]).filter(i=>ART[i.id]).map(i=>`<span>${ART[i.id]}${esc(ITEMS.find(x=>x.id===i.id).name)} × ${Number(i.q)||0}</span>`).join('');
+    const st=stepOf(o.k),short=['접수','포장 중','날아가는 중','도착'];
+    return `<div class="ord"><h3>${esc(o.nick||'누군가')}<small>${when} · ${won(Number(o.total)||0)}</small></h3><div class="where">배달 받을 곳: ${esc(o.addr||'')}</div><div class="its">${its}</div><div class="adv"><span class="dots">${[0,1,2,3].map(j=>`<i class="${j<=st?'on':''}"></i>`).join('')} ${short[st]}</span><button data-adv="${esc(o.k)}" ${st>=3?'disabled':''}>${st>=3?'배달 끝':'다음: '+short[st+1]}</button></div></div>`;
+  }).join(''):'<p class="note" style="text-align:center;padding:16px 0">아직 주문이 없어. 친구들이 사면 여기 나타나!</p>';
+}
+
+function openShop(){
+  $('signup').classList.add('hide');$('track').classList.add('hide');
+  $('shop').classList.remove('hide');$('bar').classList.remove('hide');$('cartBtn').classList.remove('hide');
+  $('hello').textContent=user.n+'님, 어서 와!';
+  $('petBig').innerHTML=PETS[user.pet]?.svg||PETS.deer.svg;
+  $('welTitle').textContent=user.n+'님 반가워!';
+  $('welAddr').textContent='배달 받을 곳: '+user.a;
+  $('grid').innerHTML=ITEMS.map(it=>`<div class="item${it.wide?' wide':''}">${it.tag?`<span class="tag">${it.tag}</span>`:''}<div class="pic">${ART[it.id]}</div><div style="display:flex;flex-direction:column;gap:6px;flex:1"><h3>${it.name}</h3><p>${it.desc}</p><div class="row"><span class="price">${won(it.p)}</span><button class="add" data-add="${it.id}" aria-label="${it.name} 담기">+</button></div></div></div>`).join('');
+  $('myTrack').classList.toggle('hide',!lastK);
+  count();window.scrollTo(0,0);
+}
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-add]');if(!b)return;
+  cart[b.dataset.add]=(cart[b.dataset.add]||0)+1;save();count();
+  const c=$('cartBtn');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');
+});
+function count(){
+  const n=Object.values(cart).reduce((a,b)=>a+b,0);
+  $('cartCount').textContent=n;
+  $('goCart').textContent=n?`장바구니 보기 (${n}개 · ${won(total())})`:'장바구니가 비었어';
+}
+const total=()=>ITEMS.reduce((s,it)=>s+(cart[it.id]||0)*it.p,0);
+
+function openCart(){
+  const list=ITEMS.filter(it=>cart[it.id]);
+  $('lines').innerHTML=list.length?list.map(it=>`<div class="line"><div class="mini">${ART[it.id]}</div><div class="nm">${it.name}<br><span class="price" style="font-size:15px">${won(it.p*cart[it.id])}</span></div><div class="qty"><button data-q="${it.id}" data-d="-1" aria-label="빼기">−</button><span>${cart[it.id]}</span><button data-q="${it.id}" data-d="1" aria-label="더하기">+</button></div></div>`).join(''):'<div class="empty">아직 아무것도 안 담았어.<br>가게에서 + 를 눌러봐!</div>';
+  $('total').textContent=won(total());
+  $('order').disabled=!list.length;
+  $('sheet').classList.remove('hide');
+}
+$('cartBtn').onclick=openCart;$('goCart').onclick=openCart;
+$('close').onclick=()=>$('sheet').classList.add('hide');
+$('sheet').addEventListener('click',e=>{if(e.target===$('sheet'))$('sheet').classList.add('hide')});
+$('lines').addEventListener('click',e=>{
+  const b=e.target.closest('[data-q]');if(!b)return;
+  const k=b.dataset.q;cart[k]=(cart[k]||0)+Number(b.dataset.d);if(cart[k]<=0)delete cart[k];
+  save();count();openCart();
+});
+
+const STEPS=['주문 접수 완료','산타 작업실에서 포장하는 중','루돌프 출발! 하늘을 나는 중','도착! 트리 밑을 확인해봐'];
+const TITLES=['주문이 들어갔어!','산타가 포장하고 있어','루돌프가 날아가는 중!','선물 도착!'];
+let raf,curT=0,trackK=null,lastK=null,localSteps={};
+try{lastK=localStorage.getItem('dolf-last');localSteps=JSON.parse(localStorage.getItem('dolf-steps'))||{}}catch(e){}
+$('order').onclick=()=>{
+  const list=ITEMS.filter(it=>cart[it.id]);
+  const o={k:Date.now().toString(36)+Math.random().toString(36).slice(2,7),nick:user.n,addr:user.a,items:list.map(it=>({id:it.id,q:cart[it.id]})),total:total(),at:Date.now()};
+  saveOrder(o);
+  lastK=o.k;try{localStorage.setItem('dolf-last',o.k)}catch(e){}
+  cart={};save();count();
+  showTrack(o.k);
+};
+function showTrack(k){
+  trackK=k;
+  for(const id of ['shop','signup','santa'])$(id).classList.add('hide');
+  $('sheet').classList.add('hide');$('bar').classList.add('hide');
+  $('track').classList.remove('hide');window.scrollTo(0,0);
+  $('homeName').textContent=user.n+'네 집';
+  const o=localOrders.find(x=>x.k===k);
+  $('receipt').innerHTML=o?'<b>주문한 것</b><br>'+o.items.map(i=>`${esc(ITEMS.find(x=>x.id===i.id).name)} × ${i.q}`).join('<br>')+`<br><b>합계 ${won(o.total)}</b><br>배달 받을 곳: ${esc(o.addr)}`:'';
+  curT=stepOf(k)>=3?1:stepOf(k)>=2?.5:0;
+  drawTrack();startPoll();
+}
+function drawTrack(){
+  if(!trackK||$('track').classList.contains('hide'))return;
+  const i=stepOf(trackK);
+  $('steps').innerHTML=STEPS.map((s,j)=>`<li class="${j<=i?'on':''}"><i></i>${s}</li>`).join('');
+  $('trackT').textContent=i>=3?user.n+'님, '+TITLES[3]:TITLES[i];
+  $('waitNote').textContent=i>=3?'메리 크리스마스!':'산타라니가 버튼을 누를 때마다 한 단계씩 올라가.';
+  moveSled(i>=3?1:i>=2?.5:0);
+}
+const pos=t=>[(1-t)*(1-t)*60+2*(1-t)*t*200+t*t*330,(1-t)*(1-t)*100+t*t*110];
+function moveSled(target){
+  cancelAnimationFrame(raf);
+  const sled=$('sled'),reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,from=curT,t0=performance.now();
+  const tick=now=>{
+    const k=reduce?1:Math.min(1,(now-t0)/1800),e=k<.5?2*k*k:1-(-2*k+2)**2/2;
+    curT=from+(target-from)*e;
+    const [x,y]=pos(curT),bob=target===.5&&!reduce?Math.sin(now/300)*4:0;
+    sled.setAttribute('transform',`translate(${x} ${y+bob})`);
+    if(k<1||(target===.5&&!reduce))raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+}
+$('again').onclick=()=>{cancelAnimationFrame(raf);trackK=null;openShop()};
+$('myTrack').onclick=()=>{if(lastK)showTrack(lastK)};
+
+if(!(user&&user.n))user=null;
+if(!user&&me())$('nick').value=me().name;
+route();
+}
+</script>
+</body>
+</html>

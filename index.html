@@ -355,6 +355,49 @@ body{
 .tabs2{width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 16px;}
 .tab2{font:800 17px 'Nanum Myeongjo',serif; padding:14px 0; border-radius:16px; cursor:pointer; color:var(--ink-soft); background:rgba(20,16,43,.8); border:1.5px solid var(--line);}
 .tab2.on{color:#2B2238; background:linear-gradient(90deg,#FFE9A8,#E8C766); border-color:#FFE9A8;}
+/* 캘리랩 계정 */
+.acct{display:flex; align-items:center; gap:8px; margin:-12px 0 18px; padding:6px 6px 6px 14px; border-radius:999px; background:rgba(20,16,43,.8); border:1.5px solid var(--line); font-size:13.5px; color:var(--ink-soft);}
+.acct b{color:var(--ink); font-weight:700;}
+.acct .vipb{font:800 10.5px/1 sans-serif; padding:4px 8px; border-radius:999px; color:#2B2238; background:linear-gradient(90deg,#FFE9A8,#E8C766);}
+.acct button{font:700 12.5px 'Noto Serif KR',serif; color:var(--ink-soft); background:none; border:1.5px solid var(--line); border-radius:999px; padding:7px 12px; cursor:pointer;}
+.login-ov{position:fixed; inset:0; z-index:120; background:radial-gradient(ellipse at 50% 20%, rgba(132,65,199,.35), transparent 60%), #0A0818; display:none; align-items:center; justify-content:center; padding:20px; overflow:auto;}
+.login-ov.on{display:flex;}
+.login-box{width:min(380px,100%); text-align:center;}
+.login-box .lt{font:800 34px 'Nanum Myeongjo',serif; letter-spacing:3px; color:var(--gold); text-shadow:0 0 26px rgba(232,199,102,.4); margin-bottom:4px;}
+.login-box .ls{font-size:13px; color:var(--ink-soft); margin-bottom:22px;}
+.lg-tabs{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px;}
+.lg-tabs button{font:800 15px 'Nanum Myeongjo',serif; padding:12px 0; border-radius:14px; cursor:pointer; color:var(--ink-soft); background:rgba(20,16,43,.8); border:1.5px solid var(--line);}
+.lg-tabs button.on{color:#2B2238; background:linear-gradient(90deg,#FFE9A8,#E8C766); border-color:#FFE9A8;}
+.login-box label{display:block; text-align:left; font-size:13px; color:var(--ink-soft); margin:0 0 6px 4px;}
+.login-box input{width:100%; font:16px 'Noto Serif KR',serif; color:var(--ink); background:rgba(20,16,43,.9); border:1.5px solid var(--line); border-radius:14px; padding:13px 14px; outline:none; user-select:text; margin-bottom:12px;}
+.login-box input:focus{border-color:var(--gold);}
+.login-box .err{min-height:20px; font-size:13px; color:#ff8a96; margin:-2px 0 8px;}
+.login-box .go{width:100%; font:800 17px 'Nanum Myeongjo',serif; padding:14px 0; border-radius:14px; border:0; cursor:pointer; color:#2B2238; background:linear-gradient(90deg,#FFE9A8,#E8C766);}
+.login-box .go:disabled{opacity:.6;}
+.login-box .note{font-size:12px; color:var(--ink-dim); margin-top:14px; line-height:1.5;}
+/* 시크릿 탭 */
+.tabs2{grid-template-columns:1fr 1fr 1fr;}
+.tab2.secret{display:flex; align-items:center; justify-content:center; gap:7px; color:#FFB6C8; border-color:rgba(214,40,57,.55);}
+.tab2.secret.on{color:#fff; background:linear-gradient(90deg,#d62839,#14532d); border-color:#ff8a96;}
+.lk{position:relative; width:13px; height:10px; border-radius:2px; background:currentColor; margin-top:5px; flex:none;}
+.lk::before{content:""; position:absolute; left:2px; top:-7px; width:5px; height:6px; border:2px solid currentColor; border-bottom:0; border-radius:5px 5px 0 0;}
+.tab2.secret.open .lk::before{left:5px; top:-8px;}
+.card.dolf{border-color:rgba(214,40,57,.6);} .card.dolf:active{box-shadow:0 0 26px rgba(214,40,57,.45);}
+.card.dolf .badge{background:linear-gradient(90deg,#d62839,#14532d);} .card.dolf .card-name{color:#FFC2CB;} .card.dolf .card-play{color:#FFC2CB;}
+.art-dolf{background:linear-gradient(180deg,#0d2a4a 0%,#163d63 60%,#e9f1f7 60%,#fff 100%);}
+.art-dolf svg{position:absolute; inset:0; width:100%; height:100%;}
+.sec-bar{width:100%; margin:0 0 14px; padding:12px 16px; border-radius:16px; background:rgba(214,40,57,.12); border:1.5px solid rgba(214,40,57,.4); font-size:13.5px; color:#FFC2CB;}
+.sec-lock{width:100%; text-align:center; padding:34px 18px; border-radius:20px; background:rgba(20,16,43,.7); border:1.5px dashed rgba(214,40,57,.5); color:var(--ink-soft); font-size:14px; line-height:1.6;}
+.sec-lock .big{position:relative; width:44px; height:34px; border-radius:6px; background:#d62839; margin:22px auto 16px;}
+.sec-lock .big::before{content:""; position:absolute; left:8px; top:-20px; width:20px; height:20px; border:5px solid #d62839; border-bottom:0; border-radius:16px 16px 0 0;}
+.sec-lock b{display:block; font:800 18px 'Nanum Myeongjo',serif; color:#FFC2CB; margin-bottom:4px;}
+.vip-panel{width:100%; margin-top:16px; padding:18px; border-radius:20px; background:rgba(20,16,43,.7); border:1.5px dashed rgba(232,199,102,.5);}
+.vip-panel h4{font:800 17px 'Nanum Myeongjo',serif; color:var(--gold-bright); margin-bottom:4px;}
+.vip-panel .sub{font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin-bottom:10px;}
+.vip-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px;}
+.vip-row button{min-width:84px; font:800 13px 'Noto Serif KR',serif; padding:9px 12px; border-radius:999px; border:1.5px solid var(--line); background:rgba(10,8,24,.8); color:var(--ink-dim); cursor:pointer;}
+.vip-row button.on{background:linear-gradient(90deg,#FFE9A8,#E8C766); color:#2B2238; border-color:#FFE9A8;}
+.vip-empty{font-size:13px; color:var(--ink-dim); padding:8px 0;}
 .search-wrap{margin:28px 0 0;}
 .cl-shopbtn{border:0; cursor:pointer; font-family:'Noto Serif KR',serif; padding:8px 20px;}
 .bag-ov{position:fixed; inset:0; z-index:90; background:rgba(5,3,15,.6); display:none; align-items:flex-end; justify-content:center;}
@@ -422,6 +465,7 @@ body{
     <div class="brand-title">CALI LAB</div>
     <div class="brand-sub">함께 만든 작은 게임들</div>
   </div>
+  <div class="acct" id="acct" style="display:none"><span><b id="acctName"></b>님</span><span class="vipb" id="acctVip" style="display:none">VIP</span><button type="button" id="acctOut">로그아웃</button></div>
 
   <div class="cl-bar"><div class="cl-pt"><span class="cl-coin"></span>내 포인트 <b id="clPts">0</b>P</div><button class="cl-shopbtn" type="button" data-bag>가방</button></div>
 
@@ -628,13 +672,14 @@ body{
         <div class="slide-content">
           <span class="slide-tag" style="background:linear-gradient(90deg,#5AA9E6,#7FD6A0);">3D Open World &middot; NEW</span>
           <div class="slide-title">Meow Land</div>
-          <div class="slide-desc">눈을 떠 보니 아무도 없는 섬. 나무를 캐서 집을 짓고, 낚시를 하고, 바다에서 떠밀려오는 고양이들을 깨워 이름을 지어 줘요. 섬 이름과 깃발도 직접 만들고, 친구 섬에 놀러 가서 물건도 주고받아요.</div>
+          <div class="slide-desc">눈을 떠 보니 아무도 없는 섬. 나무를 캐서 집을 짓고, 낚시를 하고, 바다에서 떠밀려오는 고양이들을 깨워 이름을 지어 줘요. 마법사 고양이한테 내일 점도 보고, 섬을 꾸미고, 친구 섬에 놀러 가거나 이사도 가요.</div>
           <div class="feature-pills">
             <span class="pill">섬 탐험</span>
             <span class="pill">낚시 &middot; 나무 캐기</span>
             <span class="pill">집 짓기</span>
             <span class="pill">주민 고양이</span>
-            <span class="pill">친구 섬 놀러가기</span>
+            <span class="pill">섬 꾸미기</span>
+            <span class="pill">친구 섬 놀러가기 &middot; 이사</span>
           </div>
           <a class="slide-btn" href="meow-land.html">지금 플레이 <span class="arr">&rarr;</span></a>
         </div>
@@ -650,7 +695,7 @@ body{
   <div class="search-wrap"><span class="mag"></span><input id="gameSearch" type="search" placeholder="게임 이름으로 찾기" autocomplete="off"></div>
   <div class="no-result" id="noResult">그 이름의 게임이 없어요.</div>
 
-  <div class="tabs2"><button type="button" class="tab2 on" data-tab="games">게임</button><button type="button" class="tab2" data-tab="mini">미니게임</button></div>
+  <div class="tabs2"><button type="button" class="tab2 on" data-tab="games">게임</button><button type="button" class="tab2" data-tab="mini">미니게임</button><button type="button" class="tab2 secret" data-tab="secret"><span class="lk"></span>시크릿</button></div>
   <div class="cards" id="cardsGames">
     <a class="card radoku" href="radoku.html">
       <div class="card-thumb art-radoku">
@@ -714,7 +759,7 @@ body{
       </div>
       <div class="card-body">
         <div class="card-name">Meow Land</div>
-        <div class="card-desc">무인도에서 집 짓고 낚시하고, 친구 섬 놀러가기!</div>
+        <div class="card-desc">고양이 섬에서 집 짓고 꾸미고, 친구 섬에 놀러 가고 이사 가기!</div>
         <div class="card-play">플레이 &rarr;</div>
       </div>
     </a>
@@ -797,6 +842,30 @@ body{
     </a>
   </div>
 
+<div id="secretWrap" style="display:none; width:100%">
+    <div id="secOpen">
+      <div class="sec-bar" id="secWho"></div>
+      <div class="cards" id="cardsSecret">
+        <a class="card dolf" href="dolf-minjok.html">
+          <div class="card-thumb art-dolf">
+            <span class="badge">SECRET · XMAS</span>
+            <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".85"><circle cx="30" cy="22" r="1.6"/><circle cx="96" cy="40" r="1.2"/><circle cx="170" cy="16" r="1.5"/><circle cx="290" cy="30" r="1.3"/></g><circle cx="268" cy="34" r="16" fill="#fbe7a3"/><g transform="translate(26 54)"><polygon points="26,0 52,42 0,42" fill="#1f7a43"/><polygon points="26,22 58,72 -6,72" fill="#166534"/><rect x="21" y="72" width="10" height="10" fill="#7a4a22"/><circle cx="18" cy="34" r="4" fill="#d62839"/><circle cx="36" cy="52" r="4" fill="#f5b82e"/><circle cx="16" cy="62" r="4" fill="#3b82f6"/></g><g transform="translate(150 66)"><path d="M0 22 Q40 34 80 22" stroke="#f5b82e" stroke-width="2" fill="none"/><ellipse cx="0" cy="22" rx="14" ry="9" fill="#9b6233"/><circle cx="-13" cy="13" r="7" fill="#9b6233"/><circle cx="-19" cy="12" r="3" fill="#ff2b3d"/><path d="M-10 7 l-2 -9 M-10 3 l-6 -2 M-7 7 l3 -9" stroke="#7a4a22" stroke-width="2.2" stroke-linecap="round"/><path d="M-6 29 l-4 9 M6 29 l3 9" stroke="#7a4a22" stroke-width="3" stroke-linecap="round"/><path d="M70 14 h36 q8 0 8 10 q0 10 -10 10 h-36z" fill="#d62839"/><path d="M68 37 h46" stroke="#f5b82e" stroke-width="3" stroke-linecap="round"/><rect x="74" y="3" width="12" height="12" fill="#3b82f6"/><rect x="79" y="3" width="2.4" height="12" fill="#f5b82e"/><circle cx="96" cy="5" r="8" fill="#f2c9a0"/><path d="M88 3 q8 -16 16 0z" fill="#d62839"/><circle cx="105" cy="-7" r="3" fill="#fff"/><ellipse cx="96" cy="11" rx="7" ry="5" fill="#fff"/></g><g transform="translate(250 128)"><rect x="0" y="12" width="56" height="34" fill="#c9844a"/><polygon points="-6,14 28,-10 62,14" fill="#d62839"/><rect x="22" y="26" width="12" height="20" fill="#6b3b1a"/><rect x="6" y="20" width="11" height="10" fill="#ffe08a"/><rect x="39" y="20" width="11" height="10" fill="#ffe08a"/></g></svg>
+          </div>
+          <div class="card-body">
+            <div class="card-name">돌프의 민족</div>
+            <div class="card-desc">루돌프가 썰매로 배달하는 크리스마스 장난감 가게!</div>
+            <div class="card-play">들어가기 →</div>
+          </div>
+        </a>
+      </div>
+      <div class="vip-panel" id="vipPanel" style="display:none">
+        <h4>라니만 보는 VIP 고르기</h4>
+        <div class="sub">캘리랩 계정을 만든 친구들이야. VIP로 켜 주면 그 친구 계정으로 시크릿 게임에 들어올 수 있어.</div>
+        <div id="vipList"></div>
+      </div>
+    </div>
+    <div class="sec-lock" id="secLock"><div class="big"></div><b>VIP만 들어갈 수 있어</b>라니한테 VIP로 만들어 달라고 해봐!<br>VIP가 되면 다시 들어와 줘.</div>
+  </div>
 <div class="footer-note">Cali Lab <span class="heart">♦</span> made with love</div>
 </div>
 
@@ -865,7 +934,145 @@ body{
   </div>
 
   </div></div>
+<div class="login-ov" id="loginOv"><div class="login-box">
+  <div class="lt">CALI LAB</div>
+  <div class="ls">캘리랩 계정으로 시작해요</div>
+  <label for="lgName">닉네임</label><input id="lgName" maxlength="12" autocomplete="username" placeholder="닉네임">
+  <label for="lgPw">비밀번호</label><input id="lgPw" type="password" maxlength="40" autocomplete="current-password" placeholder="4글자 이상, 아무거나">
+  <div class="err" id="lgErr"></div>
+  <button type="button" class="go" id="lgGo">시작하기</button>
+  <div class="note">처음이면 지금 쓴 닉네임이랑 비밀번호로 계정이 만들어져.<br>다음부터는 똑같이 쓰면 돼.</div>
+</div></div>
 <div class="cl-toast" id="clToast"></div>
+<script>
+/* 캘리랩 계정 (index.html, dolf-minjok.html 공통) */
+window.CLA = (function(){
+  const SB_URL = "https://cpxyozkhijzlaukbybrz.supabase.co";
+  const SB_KEY = "sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR";   /* 수파베이스 anon 키를 넣으면 모든 기기에서 같은 계정을 씀. 비어 있으면 이 기기 안에서만 */
+  const SK = "calilab:session", AK = "calilab:accounts-local", OK_ = "calilab:dolf-local";
+  const OWNER = "라니";
+  const MSG = { taken:"이미 있는 이름이야. 다른 이름으로 해줘.", bad_login:"이름이나 비밀번호가 틀렸어.", short_pw:"비밀번호는 4글자 이상!", bad_name:"이름은 1~12글자로 해줘.",
+    not_allowed:"VIP만 할 수 있어.", not_owner:"라니만 할 수 있어.", bad_token:"다시 로그인해줘.", net:"인터넷 연결을 확인해줘." };
+  const lget = (k,d)=>{ try { const v = JSON.parse(localStorage.getItem(k)); return v==null ? d : v; } catch(e){ return d; } };
+  const lput = (k,v)=>{ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  const low = s=> String(s||"").trim().toLowerCase();
+  async function hash(name, pw){
+    const data = new TextEncoder().encode("calilab|" + low(name) + "|" + pw);
+    if (crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", data); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join(""); }
+    let h = 0; for (const c of data) h = (h*31 + c) | 0; return String(h);
+  }
+  const uid = ()=> Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+  const info = a=> ({ name:a.name, token:a.token, vip:!!a.vip || a.name===OWNER, owner:a.name===OWNER });
+  /* 이 기기 안에서만 쓰는 대체 저장소 (수파베이스 키가 없을 때) */
+  const local = {
+    async cl_signup({p_name,p_pw}){
+      const n = String(p_name||"").trim(), all = lget(AK, {});
+      if (n.length<1 || n.length>12) throw "bad_name"; if (String(p_pw||"").length<4) throw "short_pw";
+      if (Object.keys(all).some(k=> low(k)===low(n))) throw "taken";
+      all[n] = { name:n, h:await hash(n,p_pw), vip:n===OWNER, token:uid(), at:Date.now() }; lput(AK, all); return info(all[n]);
+    },
+    async cl_login({p_name,p_pw}){
+      const all = lget(AK, {}), k = Object.keys(all).find(k=> low(k)===low(p_name));
+      if (!k || all[k].h !== await hash(k,p_pw)) throw "bad_login"; return info(all[k]);
+    },
+    async cl_me({p_token}){ const a = Object.values(lget(AK, {})).find(a=> a.token===p_token); if (!a) throw "bad_token"; return info(a); },
+    async cl_accounts({p_token}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      return Object.values(lget(AK, {})).filter(a=> a.name!==OWNER).sort((a,b)=> a.at-b.at).map(a=> ({ name:a.name, vip:!!a.vip })); },
+    async cl_set_vip({p_token,p_name,p_vip}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      const all = lget(AK, {}); if (all[p_name] && p_name!==OWNER) { all[p_name].vip = !!p_vip; lput(AK, all); } return { ok:true }; },
+    async dolf_add({p_token,p_order}){ const me = await local.cl_me({p_token}); if (!me.vip) throw "not_allowed";
+      const all = lget(OK_, []); if (!all.some(o=> o.k===p_order.k)) all.push(Object.assign({}, p_order, { owner:me.name, step:0 })); lput(OK_, all.slice(-200)); return { ok:true }; },
+    async dolf_mine({p_token}){ const me = await local.cl_me({p_token}); return lget(OK_, []).filter(o=> o.owner===me.name).sort((a,b)=> b.at-a.at); },
+    async dolf_all({p_token}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner"; return lget(OK_, []).slice().sort((a,b)=> b.at-a.at); },
+    async dolf_step({p_token,p_k}){ const me = await local.cl_me({p_token}); if (!me.owner) throw "not_owner";
+      const all = lget(OK_, []), o = all.find(o=> o.k===p_k); if (o) o.step = Math.min(3, (o.step||0)+1); lput(OK_, all); return { ok:true }; }
+  };
+  async function rpc(fn, args){
+    if (!SB_KEY) {
+      try { return await local[fn](args); } catch(e){ throw new Error(MSG[e] || String(e)); }
+    }
+    let r;
+    try { r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, { method:"POST", headers:{ apikey:SB_KEY, "Content-Type":"application/json" }, body:JSON.stringify(args) }); }
+    catch(e){ throw new Error(MSG.net); }
+    const j = await r.json().catch(()=> null);
+    if (!r.ok) { const m = (j && j.message) || ""; const key = Object.keys(MSG).find(k=> m.indexOf(k)>=0); throw new Error(key ? MSG[key] : "문제가 생겼어. 잠깐 뒤에 다시 해줘."); }
+    return j;
+  }
+  const session = ()=> lget(SK, null);
+  const setSession = s=> s ? lput(SK, s) : (function(){ try { localStorage.removeItem(SK); } catch(e){} })();
+  async function signup(n,p){ const s = await rpc("cl_signup", { p_name:n, p_pw:p }); setSession(s); return s; }
+  async function login(n,p){ const s = await rpc("cl_login", { p_name:n, p_pw:p }); setSession(s); return s; }
+  async function refresh(){
+    const s = session(); if (!s) return null;
+    try { const me = await rpc("cl_me", { p_token:s.token }); setSession(me); return me; }
+    catch(e){ if (/다시 로그인/.test(e.message)) { setSession(null); return null; } return s; }
+  }
+  function logout(){ setSession(null); }
+  /* 닉네임이 처음이면 계정을 만들고, 있으면 로그인 */
+  async function enter(n,p){
+    try { const s = await signup(n,p); s.isNew = true; return s; }
+    catch(e){ if (e.message !== MSG.taken) throw e; }
+    try { return await login(n,p); }
+    catch(e){ if (e.message === MSG.bad_login) throw new Error("이미 누가 쓰는 닉네임이야. 내 닉네임이면 비밀번호를 다시 확인하고, 아니면 다른 닉네임으로 해줘."); throw e; }
+  }
+  return { rpc, session, signup, login, enter, logout, refresh, OWNER, shared: !!SB_KEY };
+})();
+
+/* 로그인 화면 · 계정 표시 · 시크릿 탭 */
+(function(){
+  const $ = id=> document.getElementById(id);
+  const esc = t=> String(t).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  let busy = false;
+  async function go(){
+    if (busy) return;
+    const n = $("lgName").value.trim(), p = $("lgPw").value;
+    if (!n) return $("lgErr").textContent = "닉네임을 적어 줘.";
+    if (p.length < 4) return $("lgErr").textContent = "비밀번호는 4글자 이상!";
+    busy = true; $("lgGo").disabled = true; $("lgErr").textContent = "";
+    try { const s = await CLA.enter(n,p); $("lgPw").value = ""; closeLogin(); paint(); toastHi(s.isNew ? s.name + " 계정을 만들었어! 비밀번호 꼭 기억해." : s.name + " 어서 와!"); }
+    catch(e){ $("lgErr").textContent = e.message; }
+    busy = false; $("lgGo").disabled = false;
+  }
+  $("lgGo").addEventListener("click", go);
+  function toastHi(t){ const el = $("clToast"); if (!el) return; el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(()=> el.classList.remove("on"), 2600); }
+  ["lgName","lgPw"].forEach(id=> $(id).addEventListener("keydown", e=>{ if (e.key==="Enter" && !e.isComposing) { e.preventDefault(); go(); } }));
+  function openLogin(){ $("lgErr").textContent = ""; $("loginOv").classList.add("on"); document.body.style.overflow = "hidden"; setTimeout(()=> $("lgName").focus(), 60); }
+  function closeLogin(){ $("loginOv").classList.remove("on"); document.body.style.overflow = ""; }
+  $("acctOut").addEventListener("click", ()=>{ CLA.logout(); paint(); window.CLShowTab && window.CLShowTab("games"); openLogin(); });
+  function paint(){
+    const s = CLA.session();
+    $("acct").style.display = s ? "" : "none";
+    if (s) { $("acctName").textContent = s.name; $("acctVip").style.display = s.vip ? "" : "none"; $("acctVip").textContent = s.owner ? "주인" : "VIP"; }
+    const b = document.querySelector(".tab2.secret"); if (b) b.classList.toggle("open", !!(s && s.vip));
+    draw();
+  }
+  async function draw(){
+    const s = CLA.session(), wrap = $("secretWrap"); if (!wrap || wrap.style.display==="none") return;
+    const ok = !!(s && s.vip);
+    $("secOpen").style.display = ok ? "" : "none"; $("secLock").style.display = ok ? "none" : "";
+    if (!ok) return;
+    $("secWho").textContent = s.owner ? "라니 주인님 입장!" : s.name + " VIP 입장!";
+    $("vipPanel").style.display = s.owner ? "" : "none";
+    if (!s.owner) return;
+    $("vipList").innerHTML = '<div class="vip-empty">불러오는 중...</div>';
+    try {
+      const list = await CLA.rpc("cl_accounts", { p_token:s.token });
+      $("vipList").innerHTML = list.length ? list.map(a=> `<div class="vip-row"><span>${esc(a.name)}</span><button type="button" class="${a.vip ? "on" : ""}" data-vip="${esc(a.name)}" data-on="${a.vip ? 1 : 0}">${a.vip ? "VIP" : "VIP 아님"}</button></div>`).join("")
+        : '<div class="vip-empty">아직 계정 만든 친구가 없어.</div>';
+    } catch(e){ $("vipList").innerHTML = '<div class="vip-empty">' + esc(e.message) + '</div>'; }
+  }
+  $("vipList").addEventListener("click", async e=>{
+    const b = e.target.closest("[data-vip]"); if (!b) return;
+    const s = CLA.session(); b.disabled = true;
+    try { await CLA.rpc("cl_set_vip", { p_token:s.token, p_name:b.dataset.vip, p_vip:b.dataset.on!=="1" }); } catch(err){}
+    draw();
+  });
+  window.CLSecret = { draw };
+  paint();
+  if (!CLA.session()) openLogin();
+  else CLA.refresh().then(me=>{ paint(); if (!me) openLogin(); });
+})();
+</script>
 <script>
 /* CALILAB 포인트 · 쿠폰 (게임들과 같은 저장소 "calilab:wallet") */
 (function(){
@@ -904,6 +1111,7 @@ body{
   bagOv.addEventListener("click", e=>{ if (e.target===bagOv) closeBag(); });
   let tab = "games";
   function showTab(t){ tab = t; document.querySelectorAll(".tab2").forEach(b=> b.classList.toggle("on", b.dataset.tab===t)); applyFilter(); }
+  window.CLShowTab = showTab;
   document.querySelectorAll(".tab2").forEach(b=> b.addEventListener("click", ()=> showTab(b.dataset.tab)));
   document.querySelectorAll("[data-tabgo]").forEach(b=> b.addEventListener("click", e=>{ e.preventDefault(); showTab(b.dataset.tabgo); document.querySelector(".tabs2").scrollIntoView({ behavior:"smooth", block:"start" }); }));
   window.addEventListener("storage", e=>{ if (e.key===K) render(); });
@@ -925,6 +1133,9 @@ body{
       document.getElementById(cid).style.display = show ? "" : "none"; if (show && n) any = true;
     });
     document.querySelector(".tabs2").style.opacity = t ? ".45" : "";
+    const sec = !t && tab==="secret";
+    document.getElementById("secretWrap").style.display = sec ? "" : "none";
+    if (sec) { any = true; window.CLSecret && window.CLSecret.draw(); }
     document.getElementById("noResult").style.display = any ? "none" : "block";
   }
   q.addEventListener("input", applyFilter);
