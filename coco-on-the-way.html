@@ -55,6 +55,7 @@ h1,h2{margin:0 0 10px;line-height:1.05;font-weight:400}
 #onl{position:absolute;left:12px;top:124px;background:#13a57a;color:#fff;border-radius:12px;padding:5px 12px;font-size:15px;pointer-events:none!important}#onl.off{background:#56616d}
 #roleBtn{position:absolute;right:12px;top:124px;background:#c0263a;box-shadow:0 4px 0 #6e0f19}
 #spBtn{position:absolute;right:12px;top:68px;background:#13a57a;box-shadow:0 4px 0 #0b5c43}
+#hint:empty{display:none!important}
 #hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(16,35,63,.8);color:#fff;padding:8px 16px;border-radius:14px;font-size:16px;text-align:center;width:max-content;max-width:90vw;pointer-events:none!important}
 #topbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
 #topbar span{background:rgba(255,255,255,.95);border:3px solid var(--deep);border-radius:14px;padding:6px 12px;font-size:17px;white-space:nowrap}
@@ -83,7 +84,7 @@ h1,h2{margin:0 0 10px;line-height:1.05;font-weight:400}
   <button id="gradeBtn">등급표</button>
   <button id="spBtn">앵무새 바꾸기</button>
   <button id="roleBtn">역할: 랜덤</button>
-  <div id="quick"><button id="solo">AI 대전</button><button id="mini">미니게임</button><button id="online">온라인 대결</button></div><div id="hint">버튼을 누르거나 빛나는 바닥으로 걸어가 봐!</div>
+  <div id="quick"><button id="solo">AI 대전</button><button id="mini">미니게임</button><button id="online">온라인 대결</button></div><div id="hint"></div>
 </div>
 
 <div id="ghud" class="hide">
@@ -658,7 +659,7 @@ function animate(a,dt){const u=a.mesh.userData;a.anim+=dt;
   let df=a.face-a.mesh.rotation.y;df=Number.isFinite(df)?Math.atan2(Math.sin(df),Math.cos(df)):0;a.mesh.rotation.y+=df*Math.min(1,dt*12)}
 
 /* ---------- 상태 ---------- */
-let mode='title',uiOpen=true,me=null,npcs=[],actors=[],owner=null,owners=[],cocos=[],MAP=null,G=null,PADS=[],padLock=null,seedMeshes=[],lureRing=null,camYaw=0,camDist=7.2,THUMBS=[],SPIMG=[],RANDOM_IMG='';
+let mode='title',uiOpen=true,me=null,npcs=[],actors=[],owner=null,owners=[],cocos=[],MAP=null,G=null,PADS=[],padLock=null,seedMeshes=[],lureRing=null,camYaw=0,THUMBS=[],SPIMG=[],RANDOM_IMG='';
 const AIN=['초코','뭉치','구름이','삐약이','라임','망고','하늘이','콩이','보리','두부','솜사탕','키위','모카','바닐라','토리','별이','루루','감자','호두','깜찍이'];
 const ONN_UNUSED=['코코러버','파랑새칠','앵무킹','씨앗부자','새장탈출','쪼꼬미','날개짱','하늘날개','노랑볼'];
 function aiPlayers(n){return shuffle(AIN.slice()).slice(0,n).map(nm=>({name:'AI '+nm,gi:Math.floor(Math.random()*4)}))}
@@ -694,9 +695,10 @@ function buildPlaza(){
   COL={rects:[],circles,sq:0,cr:37}}
 function goPlaza(){
   hideAll();clearWorld();G=null;mode='plaza';uiOpen=false;padLock=null;buildPlaza();scenery("plaza");
-  me=makeActor({name:store.name,gi:myGrade(),pal:PAL[mySp()],player:true});me.pos.set(5.6,0,14);me.face=.38;me.mesh.rotation.y=.38;actors.push(me);
+  me=makeActor({name:store.name,gi:myGrade(),pal:PAL[mySp()],player:true});me.pos.set(cam.aspect<1?0:5.6,0,14);me.face=.38;me.mesh.rotation.y=.38;actors.push(me);
   netLeaveRoom();NET.ghosts=new Map();NET.q=0;NET.vote=null;NET.lbEnd=0;netTrack();netPlazaSync();
-  camYaw=0;cam.position.set(5.6,2.36,19.6);$('phud').classList.remove('hide');document.body.classList.add('live');updMe()}
+  camYaw=0;followCamera(0,true);
+ if(!matchMedia('(pointer:coarse)').matches)$('hint').textContent='마우스 휠로 화면 거리 조절 · 드래그로 회전';$('phud').classList.remove('hide');document.body.classList.add('live');updMe()}
 function updMe(){const lv=lvOf(store.wins),gi=grOf(lv);$('meName').textContent=store.name;$('meLv').textContent=`Lv.${lv} · ${GRADES[gi].n}`;$('meLv').style.color=GRADES[gi].o;
   $('meBar').style.width=(store.wins%10)*10+'%';$('spBtn').textContent='앵무새: '+PAL[mySp()].n;updRole();$('meWin').textContent=`승리 ${store.wins}번 · 다음 레벨까지 ${10-store.wins%10}승`;
   const c=$('meBadge'),x=c.getContext('2d');x.clearRect(0,0,128,128);drawBadge(x,gi,64,64,56)}
@@ -837,7 +839,7 @@ $('spBtn').onclick=()=>{uiOpen=true;const cur=mySp();$('spList').innerHTML=PAL.m
 const ROLES={rand:'랜덤',owner:'주인(술래)',coco:'코코'};
 function updRole(){$('roleBtn').textContent='역할: '+ROLES[store.role||'rand']}
 $('roleBtn').onclick=()=>{const o=['rand','owner','coco'];store.role=o[(o.indexOf(store.role||'rand')+1)%3];save();updRole();netTrack();toast2('역할: '+ROLES[store.role])};
-function toast2(t){const h=$('hint');h.textContent=t+'  (누를 때마다 바뀌어)';clearTimeout(toast2.t);toast2.t=setTimeout(()=>h.textContent='버튼을 누르거나 빛나는 바닥으로 걸어가 봐!',2500)}
+function toast2(t){const h=$('hint');h.textContent=t+'  (누를 때마다 바뀌어)';clearTimeout(toast2.t);toast2.t=setTimeout(()=>h.textContent=matchMedia('(pointer:coarse)').matches?'':'마우스 휠로 화면 거리 조절 · 드래그로 회전',2500)}
 $('spClose').onclick=()=>{$('spPanel').classList.add('hide');uiOpen=false};
 function setSpecies(i){store.sp=i;save();if(mode!=='plaza'||!me)return;const pos=me.pos.clone(),f=me.face;world.remove(me.mesh);me.mesh.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose()});me.tag.material.map.dispose();me.tag.material.dispose();actors.splice(actors.indexOf(me),1);
   me=makeActor({name:store.name,gi:myGrade(),pal:PAL[i],player:true});me.pos.copy(pos);me.face=f;me.mesh.rotation.y=f;actors.unshift(me);updMe();netTrack()}
@@ -899,7 +901,7 @@ function startGame(mi,others,kind,opt,mini){
   const fl=new THREE.Mesh(new THREE.CircleGeometry(9.6,48),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:0.15}));fl.rotation.x=-PI/2;fl.position.y=0.05;lureRing.add(fl);lureRing.visible=false;world.add(lureRing);
   G={mini:mini||null,phase:'hide',t:20,left:300,lure:0,ended:false,kind,map:mi,cageT:0,rescuer:null,rT:0,online:kind==='online',auth:kind!=='online'||(opt&&opt.host===NET.id),lastSnap:performance.now(),started:false};
   miniSetup();
-  camYaw=me.owner?-PI/2:0;
+  camYaw=me.owner?-PI/2:0;followCamera(0,true);
   $('ghud').classList.remove('hide');document.body.classList.add('live');
   const isO=me.owner;['bGrab','bPick','bUse'].forEach(id=>$(id).classList.toggle('hide',!isO));['bBite','bOpen'].forEach(id=>$(id).classList.toggle('hide',isO));
   $('role').textContent=isO?'나: 주인(술래)':'나: 코코';$('role').style.color=isO?'#c0263a':'#2160c4';
@@ -1020,7 +1022,7 @@ function endGame(ownerWin,why){if(G.ended)return;G.ended=true;if(G.online&&G.aut
   if(lv1>lv0)h+=`<span class="up">레벨 업! Lv.${lv1}</span>`;if(g1>g0)h+=`<span class="up">등급 업! ${GRADES[g1].n}</span>`;
   $('rStats').innerHTML=h;drawBadge($('rBadge').getContext('2d'),g1,72,72,62)}
 $('rBack').onclick=()=>goPlaza();
-function hideAll(){clearTimeout(toastT);$("toast").style.opacity=0;if(G)clearTimeout(G.introT);joy.x=joy.y=0;joy.id=null;K.style.transform="";drag=null;['title','mapPanel','onPanel','gradePanel','spPanel','intro','result','phud','ghud'].forEach(id=>$(id).classList.add('hide'));document.body.classList.remove('live')}
+function hideAll(){clearTimeout(toastT);$("toast").style.opacity=0;if(G)clearTimeout(G.introT);joy.x=joy.y=0;joy.id=null;K.style.transform="";pointers.clear();['title','mapPanel','onPanel','gradePanel','spPanel','intro','result','phud','ghud'].forEach(id=>$(id).classList.add('hide'));document.body.classList.remove('live')}
 
 /* ---------- 입력 ---------- */
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;if(e.repeat)return;if(e.code==='Space'){e.preventDefault();act('main')}if(e.code==='KeyE')act('e');if(e.code==='KeyQ')act('q')});
@@ -1031,18 +1033,49 @@ function jm(e){const r=J.getBoundingClientRect();let x=(e.clientX-r.left-r.width
 J.addEventListener('pointerdown',e=>{joy.id=e.pointerId;J.setPointerCapture(e.pointerId);jm(e)});
 J.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)jm(e)});
 const jEnd=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;K.style.transform=''}};J.addEventListener('pointerup',jEnd);J.addEventListener('pointercancel',jEnd);
-let drag=null;const C=$('c');
-C.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX};C.setPointerCapture(e.pointerId)});
-C.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){camYaw-=(e.clientX-drag.x)*0.007;drag.x=e.clientX}});
-const dEnd=e=>{if(drag&&drag.id===e.pointerId)drag=null};C.addEventListener('pointerup',dEnd);C.addEventListener('pointercancel',dEnd);
-C.addEventListener('wheel',e=>{camDist=Math.max(6,Math.min(16,camDist+e.deltaY*0.01))},{passive:true});
-
+// 세로 화면의 좁은 시야를 보완한다. 조이스틱 터치는 캔버스 제스처에서 제외한다.
+const C=$('c'),pointers=new Map();
+let zoomFactor=1;
+function followCamera(dt,snap=false){
+ const portrait=THREE.MathUtils.clamp((1.08-cam.aspect)/.56,0,1);
+ const plaza=mode==='plaza';
+ const base=plaza?5.6+5.9*portrait:7.2+3.7*portrait;
+ const distance=base*zoomFactor*(me.owner?1.17:1);
+ const label=1.65*(1+portrait*.38)*Math.max(.9,zoomFactor);
+ me.tag.scale.set(label,label*.25,1);
+ const height=(me.owner?2.15:1.3)+portrait*(plaza?.83:.64);
+ const slope=plaza?.19+.16*portrait:.56+.025*portrait;
+ tmp.set(me.pos.x+Math.sin(camYaw)*distance,height+distance*slope,me.pos.z+Math.cos(camYaw)*distance);
+ if(snap)cam.position.copy(tmp);
+ else cam.position.lerp(tmp,1-Math.pow(.0005,dt));
+ cam.lookAt(me.pos.x,height,me.pos.z)
+}
+function span(){
+ const [a,b]=pointers.values();
+ return Math.max(24,Math.hypot(a.x-b.x,a.y-b.y))
+}
+function zoomBy(k){zoomFactor=THREE.MathUtils.clamp(zoomFactor*k,.65,1.55)}
+C.addEventListener('pointerdown',e=>{
+ if(uiOpen||pointers.size>=2)return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ C.setPointerCapture(e.pointerId)
+});
+C.addEventListener('pointermove',e=>{
+ const pt=pointers.get(e.pointerId);if(!pt||uiOpen)return;
+ const before=pointers.size===2?span():0;
+ if(!before)camYaw-=(e.clientX-pt.x)*.007;
+ pt.x=e.clientX;pt.y=e.clientY;
+ if(before)zoomBy(before/span())
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])C.addEventListener(event,e=>pointers.delete(e.pointerId));
+addEventListener('blur',()=>pointers.clear());
+C.addEventListener('wheel',e=>{if(!uiOpen)zoomBy(Math.exp(e.deltaY*.0012))},{passive:true});
 /* ---------- 루프 ---------- */
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(0.1,clock.getDelta());
   if(mode==='title'){const t=performance.now()/1000*0.12;cam.position.set(Math.sin(t)*30,16,Math.cos(t)*30);cam.lookAt(0,2,0);for(const n of npcs){const ai=n.ai;if(!ai.spot){const a=Math.random()*PI*2,r=8+Math.random()*25;ai.spot={x:Math.cos(a)*r,z:Math.sin(a)*r}}if(goTo(n,ai.spot,3.4,dt,0.6))ai.spot=null}}
   else{if(mode==='plaza')plazaUpdate(dt);else if(mode==='game'&&G)gameUpdate(dt);
-    const h=me.owner?2.15:1.3,d=mode==="plaza"?5.6:camDist*(me.owner?1.17:1);tmp.set(me.pos.x+Math.sin(camYaw)*d,h+d*(mode==="plaza"?.19:.56),me.pos.z+Math.cos(camYaw)*d);cam.position.lerp(tmp,1-Math.pow(0.0005,dt));cam.lookAt(me.pos.x,h,me.pos.z)}
+    followCamera(dt)}
   for(const a of actors)animate(a,dt);
   viewUpdate(dt);R.render(scene,cam)}
 
