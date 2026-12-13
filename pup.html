@@ -121,7 +121,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 {
 const $=s=>document.querySelector(s);
 const C={fur:'#eab87a',far:'#c98f52',dark:'#9a5e2a',belly:'#fff0d6',ink:'#3b2412'};
-const ACC=(()=>{try{const v=JSON.parse(localStorage.getItem('calilab:session'));return v&&typeof v.name==='string'&&typeof v.token==='string'?v:null}catch(e){return null}})();
+const readAcc=()=>{try{const v=JSON.parse(localStorage.getItem('calilab:session'));return v&&typeof v.name==='string'&&v.name.trim()?{name:v.name.trim().slice(0,12)}:null}catch(e){return null}};
+let ACC=readAcc();
 const KEY='calilab:pup:'+(ACC?ACC.name:'guest');
 const def=()=>({name:'',coins:50,day:1,inv:{kibble:2,treat:0,milk:0,vita:0},hunger:70,happy:70,health:90,energy:85,sick:false,skills:{sit:0,paw:0,down:0,spin:0},done:{feed:0,walk:0,train:0},breed:'bichon',nick:'',seen:0,out:[],met:{},friends:[]});
 let S=null;
@@ -423,9 +424,14 @@ let SB=null,CH=null;
 const cleanDog=d=>{if(!d||typeof d!=='object')return null;return{nick:'',name:String(d.name||'').slice(0,8),breed:brOf(d.breed),happy:num(d.happy),hunger:num(d.hunger),health:num(d.health),sick:!!d.sick}};
 const myDog=()=>({name:S.name,breed:brOf(S.breed),happy:Math.round(S.happy),hunger:Math.round(S.hunger),health:Math.round(S.health),sick:!!S.sick});
 function refreshFriendUI(){onlineChanged();if(loc==='friend'&&FV&&!busy){stage();friendHouseSheet()}else if($('#fsheet')&&!$('#fsheet').contains(document.activeElement))friendSheet()}
+let onlineStarted=false;
+function loadSB(){return window.supabase?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.52.1/dist/umd/supabase.js';x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
 async function online(){
- if(!ACC||!window.supabase)return;
+ ACC=ACC||readAcc();
+ if(!ACC||onlineStarted)return;onlineStarted=true;
  ME=ACC.name;DB=true;
+ if($('#fsheet'))friendSheet();
+ try{await loadSB()}catch(e){onlineStarted=false;return}
  S.known=S.known||{};S.outbox=S.outbox||[];S.got=S.got||[];
  for(const n in S.known){const d=cleanDog(S.known[n]);if(d){d.nick=n.slice(0,12);DOGS[n]=d}}
  try{
@@ -506,7 +512,7 @@ function setNick(n){
 }
 function friendSheet(){
  go('home');nav('friend');
- if(!DB){sheet('<div id="fsheet"><h2>친구 만나기</h2><p>캘리랩에 로그인하면 친구 강아지를 만날 수 있어.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="index.html">캘리랩 로그인하러 가기</a></div>');return}
+ if(!DB){online();if(DB)return friendSheet();sheet('<div id="fsheet"><h2>친구 만나기</h2><p>캘리랩에 로그인하면 친구 강아지를 만날 수 있어.</p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="index.html">캘리랩 로그인하러 가기</a></div>');return}
  const fl=(S.friends||[]).filter(id=>DOGS[id]);
  sheet(`<div id="fsheet"><h2>친구 만나기</h2>`+`<p>내 캘리랩 닉네임: <b style="color:#3b2412">${esc(ME)}</b></p>`+
  `<p style="margin-top:4px;color:var(--ink)"><span class="on-dot"></span>지금 접속 중인 친구</p><div id="onl">${onlHtml()}</div><p style="margin-top:12px">닉네임으로 찾기</p><form class="row" id="fff"><input id="fq" maxlength="12" placeholder="친구 캘리랩 닉네임" aria-label="친구 닉네임"><button class="btn">놀러 가기</button></form>`+
@@ -641,7 +647,7 @@ document.addEventListener('keydown',e=>{if(R||e.target.tagName==='INPUT')return;
 $('#go').addEventListener('click',()=>{$('#title').classList.add('hide');bark();S.name?home():intro()});
 hud();
 S.name?home():intro();
-online();
+online();addEventListener('storage',e=>{if(e.key==='calilab:session')online()});addEventListener('pageshow',()=>online());
 }
 </script>
 </body>

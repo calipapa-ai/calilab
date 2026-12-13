@@ -560,6 +560,7 @@ function mkHash(str){
   h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
   return (h2>>>0).toString(16).padStart(8,"0") + (h1>>>0).toString(16).padStart(8,"0");
 }
+function calAcc(){ try { const v = JSON.parse(localStorage.getItem("calilab:session")); return v && typeof v.name==="string" && v.name.trim() ? v.name.trim().slice(0,12) : ""; } catch(e){ return ""; } }
 let RT_ON = false, RT_STATE = "연결 중", RT_ERR = "", RT_DB = false, RECONNECT = null, RT_SRV = "확인 중", RT_PEERS = () => 0;
 function loadScript(src){ return new Promise((res, rej)=>{ const t = document.createElement("script"); t.src = src; t.onload = res; t.onerror = rej; document.head.appendChild(t); }); }
 async function checkServer(){
@@ -576,6 +577,7 @@ async function makeRT(){
   if (!window.supabase){ try { await loadScript(SB_JS + (makeRT.n ? "?r=" + makeRT.n : "")); } catch(e){ makeRT.n = (makeRT.n||0) + 1; RT_STATE = "SCRIPT"; return null; } }
   if (!window.supabase || !window.supabase.createClient){ RT_STATE = "SCRIPT"; return null; }
   let uid = null; try { uid = localStorage.getItem("catsville:uid"); } catch(e){}
+  const acc = calAcc(); if (acc) uid = "cl" + mkHash("calilab:" + acc);
   if (!uid){ uid = "u" + Math.random().toString(36).slice(2,10) + Date.now().toString(36); try { localStorage.setItem("catsville:uid", uid); } catch(e){} }
   const sb = window.supabase.createClient(SB_URL, SB_KEY);
   const KEEP = { mail:200, dm:400, chat:60, plaza:120, event:4, creator:2, market:300, claim:200, pat:300 };
@@ -794,7 +796,7 @@ setInterval(()=>{
 async function presence(force){
   if (!DB || !UID || !S.name) return;
   const t = topCat() || { cid: (S.partnerCid!=null && CATS[S.partnerCid]) ? S.partnerCid : 0, stage:1 };
-  const body = { name:S.name, cid:t.cid, stage:t.stage, crew:S.cats.length, at:Date.now(), where:view, home: S.cats.filter(c=>!c.trip).slice(0,12).map(c=>({ c:c.cid, s:c.stage, n:String(c.name).slice(0,12), d:c.did })) };
+  const body = { name:S.name, acct: calAcc(), cid:t.cid, stage:t.stage, crew:S.cats.length, at:Date.now(), where:view, home: S.cats.filter(c=>!c.trip).slice(0,12).map(c=>({ c:c.cid, s:c.stage, n:String(c.name).slice(0,12), d:c.did })) };
   const sig = [body.name, body.cid, body.stage, body.crew, body.where, JSON.stringify(body.home)].join("|");
   if (!force && sig===lastPresence && Date.now()-(presence.t||0) < 85e3) return;
   lastPresence = sig; presence.t = Date.now();
@@ -1385,7 +1387,7 @@ async function findPlayers(){
     try {
       const snap = await DB.collection("plaza").orderBy("at","desc").limit(300).get();
       found = snap.docs.filter(d=> d.id!==UID).map(d=>({ id:d.id, ...d.data() }))
-        .filter(p=> CATS[p.cid] && (norm(p.name).includes(q) || String(p.name||"").includes(raw)));
+        .filter(p=> CATS[p.cid] && (norm(p.name).includes(q) || String(p.name||"").includes(raw) || (p.acct && (norm(p.acct).includes(q) || String(p.acct).includes(raw)))));
     } catch(e){ box.innerHTML = `<p class="muted" style="margin:0">지금은 찾을 수 없어요. 잠시 후 다시 해 주세요.</p>`; return; }
   }
   const npcs = NPCS.filter(n=> (q && norm(n.name).includes(q)) || n.name.includes(raw)).map(n=>({ ...n, npc:true }));
@@ -2608,7 +2610,7 @@ function renderFind(){
   const box = $("fdList"); if (!box) return;
   const srvBad = RT_SRV==="잠듦" || RT_SRV==="닿지 않음" || RT_SRV==="인터넷 없음" || RT_SRV.startsWith("오류");
   const diag = `<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.06);font-size:12px;line-height:1.6">
-    <div>버전: 12월 12일 · 서버: <b style="color:${srvBad ? "var(--red)" : RT_SRV==="정상" ? "var(--mint)" : "inherit"}">${esc(RT_SRV)}</b> · 실시간: <b style="color:${RT_ON ? "var(--mint)" : "var(--red)"}">${RT_ON ? "연결됨" : esc(RT_STATE)}</b> · 지금 같이 켜진 사람: <b>${RT_PEERS()}</b>명</div>
+    <div>버전: 12월 13일 · 서버: <b style="color:${srvBad ? "var(--red)" : RT_SRV==="정상" ? "var(--mint)" : "inherit"}">${esc(RT_SRV)}</b> · 실시간: <b style="color:${RT_ON ? "var(--mint)" : "var(--red)"}">${RT_ON ? "연결됨" : esc(RT_STATE)}</b> · 지금 같이 켜진 사람: <b>${RT_PEERS()}</b>명</div>
     ${RT_SRV==="잠듦" ? `<div style="color:var(--red)">캣츠빌 서버가 잠들어 있어요. 아빠가 supabase.com에서 프로젝트를 깨워야(Restore) 해요.</div>` : ""}
     ${RT_SRV==="닿지 않음" ? `<div style="color:var(--red)">서버에 닿지 않아요. 서버가 잠들었거나 이 인터넷(키즈폰, 학교 와이파이)이 막혀 있을 수 있어요.</div>` : ""}
     ${RT_SRV==="인터넷 없음" ? `<div style="color:var(--red)">인터넷이 끊겨 있어요.</div>` : ""}
@@ -2618,7 +2620,7 @@ function renderFind(){
   if (!DB){ box.innerHTML = stTxt + `<p class="muted" style="margin:0">인터넷에 연결돼야 다른 집사를 찾을 수 있어요.</p>`; return; }
   const raw = ($("fdq").value||"").trim(), q = norm(raw);
   const fr = new Set(friendsList().map(f=> f.id));
-  const rows = findList.filter(p=> !blocked(p.id) && (!q || norm(p.name).includes(q) || String(p.name||"").includes(raw)))
+  const rows = findList.filter(p=> !blocked(p.id) && (!q || norm(p.name).includes(q) || String(p.name||"").includes(raw) || (p.acct && (norm(p.acct).includes(q) || String(p.acct).includes(raw)))))
     .map(p=>({ p, on: Date.now()-(p.at||0) < 180e3 }))
     .sort((a,b)=> (b.on-a.on) || (fr.has(b.p.id)-fr.has(a.p.id)) || ((b.p.at||0)-(a.p.at||0))).slice(0,60);
   const onN = rows.filter(r=> r.on).length;
