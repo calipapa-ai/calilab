@@ -604,8 +604,8 @@ html,body{touch-action:manipulation}
   <button id="descendB">⬇<br>하강</button>
   <button id="slapB">👋<br>슬랩</button>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.52.1/dist/umd/supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lab-sb3.js"></script>
+<script src="lab-three3.js"></script>
 <script>
 (function(){const partyCfg=(()=>{try{if(location.hash==='#together'&&parent!==window&&parent.location.origin===location.origin)return parent.labTicket(window)}catch{}return null})();
  
@@ -2417,6 +2417,24 @@ function buildTower(seed){
   { const pt = here(); addPlatform(pt.x, y, pt.z, 5, 0.5, 5, M.white, 'solid', {}, path.heading);
   }
 
+  // Five extra climbs with a landing between each.
+  for(let leg=0;leg<5;leg++){
+    turn(.48);
+    for(let j=0;j<6;j++){
+      advance(3.25);y+=1.25;
+      const side=Math.sin(j*1.55)*1.3;
+      const pt=lateral(side), color=j%2?M.blue:M.pink;
+      if(leg===1&&j%2===0)makeBearPlatform(pt.x,y-.36,pt.z,{rotY:path.heading});
+      else if((leg===2||leg===4)&&j%2===1)
+        addPlatform(pt.x,y,pt.z,3,.4,3,color,'move',{axis:'custom',dir:{x:Math.cos(path.heading),z:Math.sin(path.heading)},range:1.35,spd:.8+.08*j,t:j,home:new THREE.Vector3(pt.x,y,pt.z)},path.heading);
+      else if(leg===3||leg===4)
+        addPlatform(pt.x,y,pt.z,2.75,.35,2.75,M.glass,'fade',{timer:0,fading:false,orig:.55},path.heading);
+      else addPlatform(pt.x,y,pt.z,2.8,.4,2.8,color,'solid',{},path.heading);
+      if(j===2||j===4)makeCoin(pt.x,y+1.1,pt.z)
+    }
+    advance(4);y+=1.25;
+    const rest=here();addPlatform(rest.x,y,rest.z,5,.5,5,M.white,'solid',{},path.heading);
+  }
   // ---- SECTION 10: tornado to the summit + spiral staircase (winds a full turn) ----
   { const pt = lateral(-1.5); makeTornado(pt.x, y+0.25, pt.z, 26); }
   const topY = y + 15;
@@ -4764,5 +4782,5 @@ if(partyCfg){
 }
 })();
 </script>
-<dialog class="labDialog" id="labDialog" aria-label="블루핑크 타워 조작 가이드"><div class="labHero">블루핑크 타워</div><section><strong>구름 위 깃발까지 몇 번의 점프면 될까?</strong><p>왼쪽으로 이동하고 오른쪽 화면을 쓸어 방향을 맞춘 뒤 점프해. 곰과 고양이 등도 발판이야.</p><p>혼자 할 때 민트색 고리를 밟으면 금빛으로 변해. 맨 아래 바닥까지 떨어지면 이번 판에서 가장 높이 밟은 고리로 돌아와. 온라인에서는 중간 복귀가 없어.</p><footer><a href="index.html">Cali Lab</a><button onclick="this.closest('dialog').close()">확인</button></footer></section></dialog></body>
+<dialog class="labDialog" id="labDialog" aria-label="블루핑크 타워 조작 가이드"><div class="labHero">블루핑크 타워</div><section><strong>구름 위 깃발까지 몇 번의 점프면 될까?</strong><p>왼쪽으로 이동하고 오른쪽 화면을 쓸어 방향을 맞춘 뒤 점프해. 곰과 고양이 등도 발판이야.</p><p>혼자 할 때 민트색 고리를 밟으면 금빛으로 변해. 맨 아래 바닥까지 떨어지면 이번 판에서 가장 높이 밟은 고리로 돌아와. 온라인에서는 중간 복귀가 없어.</p><footer><a href="index.html">Cali Lab</a><button onclick="this.closest('dialog').close()">확인</button></footer></section></dialog><script src="lab-notice3.js"></script></body>
 </html>

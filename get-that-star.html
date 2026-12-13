@@ -292,8 +292,8 @@ html,body{touch-action:manipulation}
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.52.1/dist/umd/supabase.js"></script>
+<script src="lab-three3.js"></script>
+<script src="lab-sb3.js"></script>
 <script>
 (function(){const partyCfg=(()=>{try{if(location.hash==='#together'&&parent!==window&&parent.location.origin===location.origin)return parent.labTicket(window)}catch{}return null})();
  
@@ -1121,9 +1121,20 @@ function moveBot(ch, dt){
     targetCell = cellOf(starState.holder.pos);
   }
 
+  const target=!starState.held?starState.pos:starState.holder.team!==ch.team?starState.holder.pos:null;
+  if(target&&myCell.x===targetCell.x&&myCell.z===targetCell.z){
+    ch.path=[];ch.pathTimer=0;
+    const dir=new THREE.Vector3(target.x-ch.pos.x,0,target.z-ch.pos.z),d=dir.length();
+    if(d>.03){
+      dir.normalize();ch.facing.copy(dir);
+      ch.pos.addScaledVector(dir,Math.min(d,ch.speed*.85*(ch.slowTimer>0?.45:1)*dt));
+      ch.mesh.rotation.y=Math.atan2(dir.x,dir.z)
+    }
+    return
+  }
   if(ch.pathTimer<=0){
     ch.path = bfsPath(myCell, targetCell);
-    ch.pathTimer = 0.5;
+    ch.pathTimer = target?.22:.5;
   }
 
   if(ch.path && ch.path.length){
@@ -1144,7 +1155,7 @@ function moveBot(ch, dt){
 
 function tryPickupStar(ch){
   if(starState.invuln>0) return;
-  const d = ch.pos.distanceTo(starState.pos);
+  const d = Math.hypot(ch.pos.x-starState.pos.x,ch.pos.z-starState.pos.z);
   if(!starState.held && d < CHAR_R+0.7){
     starState.held = true; starState.holder = ch;
     ch.stealCooldown = STEAL_GRACE;
@@ -1506,5 +1517,5 @@ if(partyCfg){
 }
 })();
 </script>
-<dialog class="labDialog" id="labDialog" aria-label="겟 더 스타 조작 가이드"><div class="labHero">겟 더 스타</div><section><strong>별을 들고 달려! 먼저 60초를 채운 팀이 승리해.</strong><p>지도의 흰 테두리 점이 나야. 별에 가까이 가면 자동으로 줍고, 혼자 연습할 땐 노란 선이 길을 알려 줘.</p><p>우리 팀이 별을 들면 길을 지켜 줘. 상대가 들면 가까이 다가가 빼앗아 봐. 별을 들었던 시간이 팀별로 쌓여.</p><footer><a href="index.html">Cali Lab</a><button onclick="this.closest('dialog').close()">확인</button></footer></section></dialog></body>
+<dialog class="labDialog" id="labDialog" aria-label="겟 더 스타 조작 가이드"><div class="labHero">겟 더 스타</div><section><strong>별을 들고 달려! 먼저 60초를 채운 팀이 승리해.</strong><p>지도의 흰 테두리 점이 나야. 별에 가까이 가면 자동으로 줍고, 혼자 연습할 땐 노란 선이 길을 알려 줘.</p><p>우리 팀이 별을 들면 길을 지켜 줘. 상대가 들면 가까이 다가가 빼앗아 봐. 별을 들었던 시간이 팀별로 쌓여.</p><footer><a href="index.html">Cali Lab</a><button onclick="this.closest('dialog').close()">확인</button></footer></section></dialog><script src="lab-notice3.js"></script></body>
 </html>

@@ -1,0 +1,9 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>함께 놀기 · Cali Lab</title>
+<style>body{margin:0;background:#17102b}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style>
+<body><iframe title="게임" allow="microphone; fullscreen; accelerometer; gyroscope; autoplay" allowfullscreen></iframe>
+<script>
+const game=new URLSearchParams(location.search).get('game');
+if(['coco-scream','meow-land','yaong-star','cake-stack','dolf-minjok','phone'].includes(game)){
+const frame=document.querySelector('iframe');frame.src=game+'.html';frame.onload=()=>{frame.focus();try{const page=frame.contentWindow.location;if(page.pathname==='/'||page.pathname.endsWith('/index.html'))location.replace('./'+page.hash)}catch{}}
+}else location.replace('./')
+</script><script src="lab-sb3.js"></script><script src="lab-notice3.js"></script></body></html>

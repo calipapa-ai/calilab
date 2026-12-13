@@ -1338,13 +1338,29 @@ function chooseMap(i,btn){
 $('mapClose').onclick=()=>{flowTok++;$('mapPanel').classList.add('hide');uiOpen=false};
 /* ---------- 진짜 온라인 (Supabase Realtime) ---------- */
 const SB_URL='https://cpxyozkhijzlaukbybrz.supabase.co',SB_KEY='sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR';
+const ticket=(()=>{try{if(location.hash==='#together'&&parent!==window&&parent.location.origin===location.origin)return parent.labTicket(window)}catch{}return null})();
+let joiningParty=!!ticket;
+function stage(s){if(ticket)parent.labStage?.(window,s)}
+function partySync(){
+ if(!joiningParty||!NET.ok)return;
+ const ps=queued();
+ if(ps.length!==ticket.n||!ps.some(x=>x.id===NET.id))return;
+ joiningParty=false;
+ stage('playing');
+ if(ticket.host){
+ const v={room:ticket.code,host:NET.id,roster:ps.map(x=>x.id)};
+ pzSend('vote',v);onNetVote(v)
+ }
+}
 const NET={ok:false,id:'p'+Math.random().toString(36).slice(2,10),sb:null,pz:null,rm:null,ghosts:new Map(),q:0,lbEnd:0,lbLeft:0,lbT:0,pT:0,last:'',vote:null,myVote:-1,host:null,mpT:0};
 function netInit(){try{if(!window.supabase||!window.supabase.createClient)throw new Error('no supabase');
   NET.sb=window.supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:40}}});
-  const ch=NET.sb.channel('cotw-plaza-v1',{config:{broadcast:{self:false},presence:{key:NET.id}}});
-  ch.on('presence',{event:'sync'},()=>{netPlazaSync();renderLobby();renderMiniLobby()});
+  const ch=NET.sb.channel(ticket?'cotw-party-'+ticket.code:'cotw-plaza-v1',{config:{broadcast:{self:false},presence:{key:NET.id}}});
+  ch.on('presence',{event:'sync'},()=>{netPlazaSync();renderLobby();renderMiniLobby();partySync()});
   ['p','lb','vote','vt','start'].forEach(ev=>ch.on('broadcast',{event:ev},m=>netPlazaMsg(ev,m.payload||{})));
-  ch.subscribe(st=>{if(st==='SUBSCRIBED'){NET.ok=true;netTrack();updOnline();renderMiniLobby()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){NET.ok=false;updOnline();renderMiniLobby()}});
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'){NET.ok=true;
+ if(joiningParty){NET.q=ticket.seat+1;if(ticket.host)stage('listening')}
+ netTrack();partySync();updOnline();renderMiniLobby()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){NET.ok=false;if(joiningParty)stage("error");updOnline();renderMiniLobby()}});
   NET.pz=ch}catch(e){NET.ok=false}updOnline()}
 function netTrack(){if(!NET.ok)return;try{NET.pz.track({name:store.name,gi:myGrade(),sp:mySp(),r:store.role||'rand',q:NET.q,mr:miniPresence(),ig:mode==='game'?1:0}).catch(()=>{})}catch(e){}}
 function pzSend(ev,p){if(!NET.ok)return;try{NET.pz.send({type:'broadcast',event:ev,payload:p}).catch(()=>{})}catch(e){}}
@@ -1364,13 +1380,13 @@ const r2=v=>Math.round(v*100)/100;
 function netPlazaMsg(ev,p){
   if(ev==='p'){const g=NET.ghosts.get(p.id);if(g&&mode==='plaza'){g.tx=+p.x||0;g.tz=+p.z||0;g.face=+p.f||0;g.netM=p.m}return}
   if(ev==='lb'){if(p.host!==NET.id){NET.lbLeft=p.left;renderLobby()}return}
-  if(ev==='vote'){onNetVote(p);return}
+  if(ev==='vote'){if(joiningParty&&p.room===ticket.code&&p.roster?.includes(NET.id)){joiningParty=false;stage('playing')}onNetVote(p);return}
   if(ev==='vt'){if(NET.vote&&NET.vote.host===NET.id&&p.room===NET.vote.room&&NET.vote.roster.includes(p.id))NET.vote.votes[p.id]=p.mi|0;return}
   if(ev==='start'){onNetStart(p);return}}
 function queued(){return peers().filter(p=>p.q>0&&!p.ig).sort((a,b)=>a.q-b.q||(a.id<b.id?-1:1))}
 function netPlazaTick(dt){if(!NET.ok)return;
   NET.pT-=dt;const s=`${r2(me.pos.x)},${r2(me.pos.z)},${me.moving?1:0}`;if(NET.pT<=0&&(s!==NET.last||NET.pT<-1)){NET.pT=0.12;NET.last=s;pzSend('p',{id:NET.id,x:r2(me.pos.x),z:r2(me.pos.z),f:r2(me.face),m:me.moving?1:0})}
-  if(!NET.q||NET.vote)return;
+  if(joiningParty||!NET.q||NET.vote)return;
   const qs=queued();const amHost=qs.length&&qs[0].id===NET.id;
   if(!amHost){NET.lbEnd=0;return}
   const now=performance.now();if(!NET.lbEnd)NET.lbEnd=now+20000;
@@ -1405,7 +1421,7 @@ function onNetStart(p){if(!NET.vote||NET.vote.room!==p.room||NET.vote.host!==p.h
   setTimeout(()=>toast(`투표로 ${MAPS[p.mi].name} 맵이 됐어! 진짜 사람 ${p.pl.filter(x=>x.id).length}명`),300)}
 function netJoinRoom(room,w=null){
  netLeaveRoom();if(!NET.sb)return;
- const ch=NET.sb.channel('cotw-r-'+room,{config:{broadcast:{self:false}}});NET.rm=ch;
+ const ch=NET.sb.channel((ticket?"cotw-r-"+ticket.code+"-":"cotw-r-")+room,{config:{broadcast:{self:false}}});NET.rm=ch;
  for(const ev of ['mp','act','snap','ev','end','mgo','mclose'])ch.on('broadcast',{event:ev},m=>{
   if(ch!==NET.rm)return;const p=m.payload||{};
   if(ev==='mgo'){if(w&&miniWait===w&&w.host!==NET.id)acceptMini(p);return}
@@ -1919,8 +1935,8 @@ function makeThumbs(){const tr=new THREE.WebGLRenderer({antialias:true,preserveD
   try{await Promise.race([document.fonts.load('40px Jua'),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   $('nm').value=store.name||'라니';
   
-  setTimeout(()=>{try{makeThumbs()}catch(e){console.warn(e);drawMiniImgs()}$('loading').textContent='';$('go').disabled=false},50)})();
-$('go').onclick=()=>{const v=$('nm').value.trim();store.name=v||'라니';save();goPlaza();loop();netInit()};
+  setTimeout(()=>{try{makeThumbs()}catch(e){console.warn(e);drawMiniImgs()}$('loading').textContent='';$('go').disabled=false;if(ticket){$('nm').value=ticket.name;$('go').click()}},50)})();
+$('go').onclick=()=>{const v=$('nm').value.trim();store.name=v||'라니';if(!ticket)save();goPlaza();loop();netInit()};
 $('nm').addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('go').disabled)$('go').click()});
 }
 </script>
@@ -2064,5 +2080,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-</body>
+<script src="lab-notice3.js"></script></body>
 </html>

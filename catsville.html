@@ -560,10 +560,20 @@ function mkHash(str){
   h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
   return (h2>>>0).toString(16).padStart(8,"0") + (h1>>>0).toString(16).padStart(8,"0");
 }
-let RT_ON = false, RT_STATE = "연결 중", RT_ERR = "", RT_DB = false;
+let RT_ON = false, RT_STATE = "연결 중", RT_ERR = "", RT_DB = false, RECONNECT = null, RT_SRV = "확인 중", RT_PEERS = () => 0;
 function loadScript(src){ return new Promise((res, rej)=>{ const t = document.createElement("script"); t.src = src; t.onload = res; t.onerror = rej; document.head.appendChild(t); }); }
+async function checkServer(){
+  try {
+    const ctl = new AbortController(); const t = setTimeout(()=> ctl.abort(), 8000);
+    const r = await fetch(SB_URL + "/auth/v1/health", { headers:{ apikey: SB_KEY }, signal: ctl.signal, cache:"no-store" }); clearTimeout(t);
+    RT_SRV = r.ok ? "정상" : (r.status===540 || r.status===503 || r.status===402) ? "잠듦" : ("오류 " + r.status);
+  } catch(e){ RT_SRV = navigator.onLine===false ? "인터넷 없음" : "닿지 않음"; }
+  if (sheetKind==="find") renderFind();
+  return RT_SRV;
+}
 async function makeRT(){
-  if (!window.supabase){ try { await loadScript(SB_JS); } catch(e){ RT_STATE = "SCRIPT"; return null; } }
+  checkServer();
+  if (!window.supabase){ try { await loadScript(SB_JS + (makeRT.n ? "?r=" + makeRT.n : "")); } catch(e){ makeRT.n = (makeRT.n||0) + 1; RT_STATE = "SCRIPT"; return null; } }
   if (!window.supabase || !window.supabase.createClient){ RT_STATE = "SCRIPT"; return null; }
   let uid = null; try { uid = localStorage.getItem("catsville:uid"); } catch(e){}
   if (!uid){ uid = "u" + Math.random().toString(36).slice(2,10) + Date.now().toString(36); try { localStorage.setItem("catsville:uid", uid); } catch(e){} }
@@ -626,7 +636,11 @@ async function makeRT(){
   }
   const liveQ = new Map();
   setInterval(()=>{ if (document.hidden || !RT_DB) return; for (const [,v] of liveQ) pull(v.coll, v.filters, v.lim); }, 25e3);
-  const ch = sb.channel("catsville-v1", { config:{ broadcast:{ self:false }, presence:{ key: uid } } });
+  let ch = null, chGen = 0, connecting = false, lastOk = 0, hiddenAt = 0;
+  function openChannel(){
+  const myGen = ++chGen;
+  if (ch){ const old = ch; try { sb.removeChannel(old); } catch(e){} }
+  ch = sb.channel("catsville-v1", { config:{ broadcast:{ self:false }, presence:{ key: uid } } });
   ch.on("broadcast", { event:"put" }, ({ payload })=>{ if (payload) applyPut(payload.coll, payload.id, payload.data, payload.by); });
   ch.on("broadcast", { event:"batch" }, ({ payload })=>{ (payload && payload.items || []).slice(0,100).forEach(x=> applyPut(x.coll, x.id, x.data, payload.by)); });
   ch.on("presence", { event:"sync" }, ()=>{
@@ -637,11 +651,37 @@ async function makeRT(){
     notify("plaza"); notify("creator");
   });
   ch.on("broadcast", { event:"bye" }, ({ payload })=>{ const k = payload && payload.by; if (!k || k===uid) return; gone[k] = Date.now(); gone[k+"@"] = (online[k] && online[k].at) || (store.plaza[k] && store.plaza[k].at) || 0; delete seen[k]; delete online[k]; if (store.plaza[k]) store.plaza[k].at = Date.now() - 1000; notify("plaza"); });
-  const sayBye = ()=>{ try { ch.send({ type:"broadcast", event:"bye", payload:{ by:uid } }); } catch(e){} };
-  window.addEventListener("pagehide", sayBye);
   ch.on("broadcast", { event:"hello" }, ({ payload })=>{ const k = payload && payload.by; if (!k || k===uid) return; if (myPres) ch.send({ type:"broadcast", event:"put", payload:{ coll:"plaza", id:uid, data:myPres, by:uid } }); syncTo(k); });
   ch.on("presence", { event:"join" }, ({ key })=> syncTo(key));
   ch.on("presence", { event:"leave" }, ({ key })=>{ if (key && key!==uid){ delete seen[key]; if (store.plaza[key]) store.plaza[key].at = Date.now() - 1000; } });
+  connecting = true; RT_STATE = "연결 중";
+  return new Promise(res=>{ let done = false; const fin = ()=>{ if (!done){ done = true; res(); } };
+    ch.subscribe((status, err)=>{
+      if (myGen !== chGen) return;
+      RT_STATE = status; RT_ERR = err ? String(err.message||err).slice(0,80) : "";
+      if (status==="SUBSCRIBED"){ RT_ON = true; connecting = false; lastOk = Date.now(); retryN = 0; if (myPres) ch.track(myPres); fin(); setTimeout(()=>{ try { ch.send({ type:"broadcast", event:"hello", payload:{ by:uid } }); } catch(e){} }, 500); if (typeof presence==="function") setTimeout(()=> presence(true), 300); for (const k in synced) delete synced[k]; }
+      else if (status==="CHANNEL_ERROR" || status==="TIMED_OUT" || status==="CLOSED"){ RT_ON = false; connecting = false; fin(); scheduleRetry(); }
+      if (sheetKind==="find") renderFind();
+    });
+    setTimeout(()=>{ if (myGen===chGen && !RT_ON){ connecting = false; scheduleRetry(); } fin(); }, 8000);
+  });
+  }
+  /* 저절로 다시 연결: 끊기면, 앱으로 돌아오면, 인터넷이 다시 되면 */
+  let retryT = null, retryN = 0;
+  function scheduleRetry(){ if (retryT) return; const wait = Math.min(15e3, 1500 * Math.pow(1.6, retryN++)); retryT = setTimeout(()=>{ retryT = null; if (!RT_ON && !connecting) openChannel(); }, wait); }
+  function reconnectNow(){ clearTimeout(retryT); retryT = null; retryN = 0; RT_ON = false; openChannel(); }
+  RECONNECT = reconnectNow;
+  RT_PEERS = ()=>{ try { return Object.keys(ch ? ch.presenceState() : {}).filter(k=> k!==uid).length; } catch(e){ return 0; } };
+  setInterval(()=>{ if (!document.hidden && !RT_ON && !connecting) openChannel(); }, 12e3);
+  document.addEventListener("visibilitychange", ()=>{
+    if (document.hidden){ hiddenAt = Date.now(); return; }
+    if (!RT_ON || Date.now() - hiddenAt > 25e3) reconnectNow();
+    else { try { if (myPres) ch.track(myPres); ch.send({ type:"broadcast", event:"hello", payload:{ by:uid } }); } catch(e){} }
+  });
+  window.addEventListener("online", reconnectNow);
+  window.addEventListener("pageshow", e=>{ if (e.persisted) reconnectNow(); });
+  const sayBye = ()=>{ try { ch && ch.send({ type:"broadcast", event:"bye", payload:{ by:uid } }); } catch(e){} };
+  window.addEventListener("pagehide", sayBye);
   const synced = {};
   function syncTo(key){
     if (!key || key===uid) return;
@@ -655,7 +695,7 @@ async function makeRT(){
     if (ids[0]===uid) mk.filter(([,d])=> d.status==="open" && d.seller!==uid).slice(0,60).forEach(([id,d])=> items.push({ coll:"market", id, data:d }));
     for (let k=0; k<items.length; k+=60) ch.send({ type:"broadcast", event:"batch", payload:{ by:uid, items: items.slice(k, k+60) } });
   }
-  await new Promise(res=>{ let done = false; const fin = ()=>{ if (!done){ done = true; res(); } }; ch.subscribe((status, err)=>{ RT_STATE = status; RT_ERR = err ? String(err.message||err).slice(0,80) : ""; if (status==="SUBSCRIBED"){ RT_ON = true; if (myPres) ch.track(myPres); fin(); setTimeout(()=> ch.send({ type:"broadcast", event:"hello", payload:{ by:uid } }), 500); if (typeof presence==="function") setTimeout(()=> presence(true), 300); } else if (status==="CHANNEL_ERROR" || status==="TIMED_OUT" || status==="CLOSED"){ RT_ON = false; } if (sheetKind==="find") renderFind(); }); setTimeout(fin, 6000); });
+  await openChannel();
   async function write(coll, id, data){
     if (coll==="plaza"){ if (id!==uid) throw new Error("denied"); myPres = { ...data, maker: !!S.makerOk, ev: (S.makerOk && store.event.current) ? store.event.current : null }; store.plaza[uid] = myPres; online[uid] = myPres; persist(); saveRow("plaza", uid, myPres); try { await ch.track(myPres); } catch(e){} try { await ch.send({ type:"broadcast", event:"put", payload:{ coll:"plaza", id:uid, data:myPres, by:uid } }); } catch(e){} notify("plaza"); return; }
     if (coll==="creator"){ if (!S.makerOk) throw new Error("denied"); if (myPres){ myPres.maker = true; try { await ch.track(myPres); } catch(e){} } notify("creator"); return; }
@@ -712,7 +752,12 @@ let DB = null, UID = null, others = [], mailIn = [], mailOut = [], dmIn = [], dm
     try { const u = await window.claude.use("user"); if (u) UID = await u.id(); } catch(e){}
     try { DB = await window.claude.use("db"); } catch(e){ DB = null; }
   } else {
-    try { const r = await makeRT(); if (r){ DB = r.db; UID = r.uid; } } catch(e){ DB = null; RT_STATE = "ERR"; RT_ERR = String(e && e.message || e).slice(0,80); }
+    for (let tries = 0; !DB; tries++){
+      try { const r = await makeRT(); if (r){ DB = r.db; UID = r.uid; } } catch(e){ DB = null; RT_STATE = "ERR"; RT_ERR = String(e && e.message || e).slice(0,80); }
+      if (DB) break;
+      if (sheetKind==="find") renderFind();
+      await new Promise(res=>{ const t = setTimeout(res, Math.min(20e3, 3000 + tries*2000)); window.addEventListener("online", ()=>{ clearTimeout(t); res(); }, { once:true }); });
+    }
     document.addEventListener("visibilitychange", ()=>{ if (!document.hidden && DB) setTimeout(()=> presence(true), 800); });
   }
   if (!DB || !UID) return;
@@ -2053,8 +2098,13 @@ const SND = (()=>{
   const MV = .34, FV = .55;
   const musOn = ()=> S.music !== false, fxOn = ()=> S.sfxOn !== false;
   const mf = m=> 440 * Math.pow(2, (m-69)/12);
+  let unlocked = false;
+  function unlockMp(){
+    if (unlocked || !ctx) return; unlocked = true;
+    Object.keys(BGM).forEach(n=>{ mpNode(n); const a = mpEl[n]; if (n===mpCur) return; try { const p = a.play(); if (p && p.then) p.then(()=>{ if (mpCur!==n) a.pause(); }).catch(()=>{}); } catch(e){} });
+  }
   function init(){
-    if (ctx){ if (ctx.state==="suspended" && !document.hidden) ctx.resume(); return; }
+    if (ctx){ if (ctx.state==="suspended" && !document.hidden) ctx.resume(); unlockMp(); if (mpCur && musOn() && mpEl[mpCur] && mpEl[mpCur].paused) mpPlay(mpCur); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { ctx = new AC(); } catch(e){ return; }
     master = ctx.createGain(); master.gain.value = .9; master.connect(ctx.destination);
@@ -2063,6 +2113,7 @@ const SND = (()=>{
     nbuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = nbuf.getChannelData(0); for (let i=0; i<d.length; i++) d[i] = Math.random()*2-1;
     setInterval(tick, 25);
     if (want){ const w = want; want = null; music(w); }
+    unlockMp();
   }
   function env(g, t, a, peak, dec){ g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t+a); g.gain.exponentialRampToValueAtTime(.0001, t+a+dec); }
   function tone(type, f, t, dec, peak, dest, a, f2, filt){
@@ -2555,7 +2606,15 @@ async function openFind(){
 }
 function renderFind(){
   const box = $("fdList"); if (!box) return;
-  const stTxt = window.claude ? "" : RT_ON ? `<p style="margin:0 0 6px;font-size:12px;color:var(--mint)">● 온라인 연결됨${RT_DB ? " · 저장소 켜짐" : ' <span style="color:var(--dim)">· 저장소 꺼짐</span>'}</p>` : `<p style="margin:0 0 6px;font-size:12px;color:var(--red)">● 온라인 연결 안 됨 (${esc(RT_STATE)}${RT_ERR ? " · " + esc(RT_ERR) : ""}) <button class="btn" style="padding:2px 8px;font-size:11px" onclick="location.reload()">다시 연결</button></p>`;
+  const srvBad = RT_SRV==="잠듦" || RT_SRV==="닿지 않음" || RT_SRV==="인터넷 없음" || RT_SRV.startsWith("오류");
+  const diag = `<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.06);font-size:12px;line-height:1.6">
+    <div>버전: 12월 12일 · 서버: <b style="color:${srvBad ? "var(--red)" : RT_SRV==="정상" ? "var(--mint)" : "inherit"}">${esc(RT_SRV)}</b> · 실시간: <b style="color:${RT_ON ? "var(--mint)" : "var(--red)"}">${RT_ON ? "연결됨" : esc(RT_STATE)}</b> · 지금 같이 켜진 사람: <b>${RT_PEERS()}</b>명</div>
+    ${RT_SRV==="잠듦" ? `<div style="color:var(--red)">캣츠빌 서버가 잠들어 있어요. 아빠가 supabase.com에서 프로젝트를 깨워야(Restore) 해요.</div>` : ""}
+    ${RT_SRV==="닿지 않음" ? `<div style="color:var(--red)">서버에 닿지 않아요. 서버가 잠들었거나 이 인터넷(키즈폰, 학교 와이파이)이 막혀 있을 수 있어요.</div>` : ""}
+    ${RT_SRV==="인터넷 없음" ? `<div style="color:var(--red)">인터넷이 끊겨 있어요.</div>` : ""}
+    ${RT_ERR ? `<div style="color:var(--dim)">${esc(RT_ERR)}</div>` : ""}
+    <button class="btn" type="button" style="padding:3px 10px;font-size:11px;margin-top:4px" onclick="checkServer(); RECONNECT && RECONNECT(); setTimeout(()=> renderFind(), 2500)">다시 확인</button></div>`;
+  const stTxt = window.claude ? "" : diag;
   if (!DB){ box.innerHTML = stTxt + `<p class="muted" style="margin:0">인터넷에 연결돼야 다른 집사를 찾을 수 있어요.</p>`; return; }
   const raw = ($("fdq").value||"").trim(), q = norm(raw);
   const fr = new Set(friendsList().map(f=> f.id));
@@ -2575,6 +2634,7 @@ function renderFind(){
   box.querySelectorAll("[data-fq]").forEach(b=> b.addEventListener("click", async ()=>{ b.disabled = true; b.textContent = "요청함"; await sendReq(rows[+b.dataset.fq].p, true); }));
 }
 $("findBtn").addEventListener("click", openFind);
+setInterval(()=>{ if (sheetKind==="find" && !document.hidden && typeof renderFind==="function") renderFind(); }, 4000);
 
 /* ===================== 컴퓨터: 마우스로 끌기 · 휠 · 방향키 ===================== */
 document.addEventListener("dragstart", e=> e.preventDefault());
