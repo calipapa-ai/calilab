@@ -82,6 +82,16 @@ function paintBackground(){
    if(r()<.18)px(c,x2+2+Math.floor(r()*(sw-4)),y+2,shade(col,.88));
    x2+=sw}
   y+=rh}
+ const aura=c.createRadialGradient(fp.x,fp.y,2,fp.x,fp.y,fp.rx*2.7);
+ aura.addColorStop(0,'#8fe7ff50');aura.addColorStop(1,'#8fe7ff00');c.fillStyle=aura;c.fillRect(0,FT,W,H-FT);
+ for(let k=0;k<2;k++){
+  const start=k?W-1:0,dir=k?-1:1,len=Math.round(W*.27);
+  for(let i=0;i<len;i++){
+   const x=start+i*dir,y=Math.round(FT*.095+Math.sin(i/len*Math.PI)*FT*.09);
+   px(c,x,y,'#312338');
+   if(i%7===3){px(c,x,y+1,'#423057',1,3);px(c,x-1,y+3,['#ffc5a3','#ffe385','#e9b4fc'][Math.floor(i/7)%3],3,3);px(c,x,y+3,'#fffce5',1,2)}
+  }
+ }
  /* 바닥에 떨어진 꽃잎 */
  for(let i=0;i<W*.12;i++)px(c,Math.floor(r()*W),FT+3+Math.floor(r()*(H-FT-4)),r()<.5?'#ffb7d2':'#fff2b0');
  /* 분수 */
@@ -177,14 +187,24 @@ function layout(force){
  return true
 }
 let PROPS=[];
+const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(now){
  raf=0;if(!visible())return;
  const t=now/1000,dt=Math.min(.05,last?t-last:0);last=t;
  g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);
+ if(!reduceMotion){
+  const k=(t%11)/1.55;
+  if(k<1){const x=Math.floor(W*(.05+.63*k)),y=Math.floor(3+k*FT*.35);for(let i=0;i<16;i++)px(g,x-i,y-Math.floor(i*.28),'rgba(255,237,193,'+(.94-i*.056)+')');px(g,x,y-1,'#fff',1,3)}
+  for(let i=0;i<12;i++){const x=(i*71+18)%W,y=Math.round((.08+.29*(i%5)/5)*FT);if(Math.sin(t*2.1+i*3.3)>.91){px(g,x-1,y,'#efe2ff',3,1);px(g,x,y-1,'#ffecb9',1,3)}}
+ }
  /* 가로등 빛 */
  const fl=.82+.08*Math.sin(t*7)+.05*Math.sin(t*13.1),side=Math.round(W*.1);
  g.globalAlpha=.32*fl;g.globalCompositeOperation='lighter';g.drawImage(lampGlow,side-20,FT-41);g.drawImage(lampGlow,W-side-20,FT-41);
  g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ if(!reduceMotion)for(let j=0;j<8;j++){
+  const x=Math.round((j*83+t*4+Math.sin(t+j)*3)%W),y=Math.round(FT-18+(t*9+j*27)%(H-FT+20));
+  px(g,x,y,j%2?'#ffbacf':'#ffedba',Math.sin(t*3+j)>0?2:1,1)
+ }
  /* 반딧불 */
  for(let i=0;i<7;i++){const x=(i*53.7+t*(6+i))%W,y=FT-14+Math.sin(t*1.3+i*2.1)*9+i*3;if(Math.sin(t*3+i*5)>-.2)px(g,Math.round(x),Math.round(y),'#fff4a8')}
  const list=[];
@@ -205,7 +225,7 @@ function frame(now){
  const tags=[],boxes=[],later=[];
  const hitR=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
  /* 1) 이름표: 겹치면 위로 쌓기 */
- o.font=`${Math.round(10.5*dpr)}px Quack,system-ui,sans-serif`;
+ o.font=`${Math.round(10.5*dpr)}px Quack,Jua,sans-serif`;
  for(const it of [...list].reverse()){
   if(it.pr||it.c.npc)continue;
   const {c,p}=it,s=SP[c.av],hx=p.x*k,th=15*dpr;let top=(p.y-s.h-2)*k;
@@ -218,7 +238,7 @@ function frame(now){
   o.fillStyle=c.isMe?'#2b1838':'#f3ecff';o.fillText(c.name,hx,top-th/2+dpr*.5)
  }
  /* 2) 말풍선: 이름표와 다른 말풍선을 피해서 위로 */
- o.font=`${Math.round(12*dpr)}px Quack,system-ui,sans-serif`;
+ o.font=`${Math.round(12*dpr)}px Quack,Jua,sans-serif`;
  for(const {c,hx,top,tag} of later){
   const b=bubbles.get(c.id);if(!b)continue;
   if(performance.now()>b.until){bubbles.delete(c.id);continue}
@@ -279,7 +299,7 @@ function sync(){
  for(const p of people()){
   if(p.id===me.id||seen.has(p.id))continue;
   const name=clean(p.name,12);if(name===me.name)continue;
-  const h=hash(p.id),av=ORDER.includes(p.av)?p.av:ORDER[h%ORDER.length],x=num(p.x)??(.1+(h%80)/100),y=num(p.y)??(.5+(h>>8)%45/100);
+  const h=hash(p.id),av=ORDER.includes(p.av)?p.av:(chars.get(p.id)?.av||ORDER[h%ORDER.length]),x=num(p.x)??(.1+(h%80)/100),y=num(p.y)??(.5+(h>>8)%45/100);
   seen.add(p.id);
   let c=chars.get(p.id);
   if(!c){c=newChar(p.id,name,av,x,y);chars.set(p.id,c)}
@@ -437,5 +457,6 @@ addEventListener('orientationchange',()=>setTimeout(()=>{if(shown&&layout(true))
 document.addEventListener('visibilitychange',()=>{last=0;schedule()});
 const party=$('party');if(party){const upd=()=>{setAway(party.open);last=0;schedule()};party.addEventListener('close',upd);new MutationObserver(upd).observe(party,{attributes:true,attributeFilter:['open']})}
 window.labPlazaId=()=>me?.id||null;
+window.labPlazaMe=()=>me?{av:me.av,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}:null;
 check();setTimeout(check,800);
 })();

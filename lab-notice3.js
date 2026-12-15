@@ -1,11 +1,12 @@
 (()=>{
  if(self!==top)return;
+ if(!document.querySelector('link[href*="family=Jua"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Jua&display=swap';document.head.appendChild(l)}
  const BELL='<svg viewBox="0 0 12 12" width="18" height="18" shape-rendering="crispEdges" style="vertical-align:-4px"><path fill="#2b1a12" d="M5 0h2v1H5zM4 1h4v1H4zM3 2h1v1H3zM8 2h1v1H8zM2 3h1v4H2zM9 3h1v4H9zM1 7h1v2H1zM10 7h1v2H10zM1 9h10v1H1zM5 10h2v1H5z"/><path fill="#ffd27a" d="M4 2h4v1H4zM3 3h6v4H3zM2 7h8v2H2z"/><path fill="#fff3c4" d="M4 3h1v3H4z"/><path fill="#e8a93c" d="M8 4h1v3H8zM3 8h7v1H3z"/><path fill="#c9852a" d="M5 10h2v1H5z"/></svg>';
  const dlg=document.getElementById('party'),root=document.createElement('div'),ui=root.attachShadow({mode:'open'});
  root.style.cssText='position:fixed;z-index:2147483600;right:6px;top:calc(15% + env(safe-area-inset-top));width:0;height:0;pointer-events:none';
  document.body.append(root);
  ui.innerHTML=`<style>
- *{box-sizing:border-box;font:600 14px/1.5 system-ui;color:#fff4ff}
+ *{box-sizing:border-box;font:400 14px/1.5 Quack,Jua,system-ui,sans-serif;color:#fff4ff}
  button{border:0;background:#503880;border-radius:16px;padding:7px 11px;cursor:pointer;pointer-events:auto}
  #bell{position:absolute;right:0;background:#251a47e8;border:1px solid #cdaaff8f;white-space:nowrap;box-shadow:0 2px 8px #15102c40;touch-action:none}
  #box,#pop{position:absolute;right:0;top:43px;padding:12px;width:min(325px,92vw);background:#211735fa;border:1px solid #826ea5;border-radius:18px;box-shadow:0 6px 34px #0004;pointer-events:auto}
@@ -13,6 +14,7 @@
  #feed{max-height:36dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
  p{margin:7px 0;overflow-wrap:anywhere;font-weight:450}
  b{color:#94ebff}small{font-size:11px;color:#ccbce7}header{display:flex;align-items:center;justify-content:space-between}
+ #box{max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}#box button{min-height:36px}#feed p{padding:8px 9px;border-radius:12px;background:#ffffff0c}#clear{margin-top:6px}
  </style><button id="bell" aria-label="광장 알림 열기"></button>
  <section id="box" hidden><header>광장 알림<button id="quiet">소리 없이</button><button id="close">닫기</button></header>
  <small>이 기기에서 받은 최근 24시간 · 최대 80개</small><div id="feed"></div>
@@ -55,7 +57,7 @@
  bell.onpointermove=e=>{if(start!=null&&Math.abs(e.clientY-start)>6)root.style.top=Math.max(4,Math.min(innerHeight-60,e.clientY-16))+'px'};
  bell.onlostpointercapture=()=>start=null;
  function fit(){if(!box.hidden){const y=root.getBoundingClientRect().top;box.style.top=Math.min(43,innerHeight-y-box.offsetHeight-6)+'px'}}
- bell.addEventListener('click',fit);
+ bell.addEventListener('click',fit);window.addEventListener('resize',fit);
  function refresh(){
   const s=read('calilab:session',null),n=s?.token?s.name:'';
   if(acct!==n){

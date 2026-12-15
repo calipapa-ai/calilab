@@ -33,7 +33,7 @@ h1,h2{margin:0 0 10px;line-height:1.05;font-weight:400}
 #acts #bGrab{background:radial-gradient(circle closest-side,#df354f 83%,transparent 85%),conic-gradient(#ffdf66 var(--arc,0deg),#922347 0);text-shadow:0 2px #922347}
 @media(max-width:760px),(max-height:540px){#phud #hubMix{top:152px;right:8px}#ghud #gameMix{left:7px;top:51px;min-height:35px;width:36px}}
 @media(max-height:450px){#phud #hubMix{top:6px;right:144px;min-width:0}#ghud #gameMix{top:6px;right:9px;left:auto}}
-</style></head>
+</style><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap"></head>
 <body>
 <canvas id="c"></canvas>
 
@@ -365,8 +365,8 @@ window.addEventListener('error',()=>{if(!$('title').classList.contains('hide'))$
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(55,1,0.1,400);
-scene.add(new THREE.HemisphereLight(0xfffcf8,0xe6daed,0.72));
-const sun=new THREE.DirectionalLight(0xffeed4,0.43);sun.position.set(30,55,22);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<800?1024:2048,innerWidth<800?1024:2048);
+scene.add(new THREE.HemisphereLight(0xfffcf8,0xb8bedf,0.62));
+const sun=new THREE.DirectionalLight(0xffeed4,0.39);sun.position.set(30,55,22);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<800?1024:2048,innerWidth<800?1024:2048);
 {const s=sun.shadow.camera;s.left=s.bottom=-46;s.right=s.top=46;s.far=160}
 sun.shadow.bias=-.00045;sun.shadow.normalBias=.04;scene.add(sun);
 let world=new THREE.Group();scene.add(world);
@@ -572,9 +572,10 @@ function birdMotion(u,a){
  u.head.rotation.z=run?0:.175*Math.pow(Math.sin(t*.93),7);
  u.head.rotation.y=run?0:.27*Math.sin(t*1.65);
  u.head.rotation.x=run?-.14:.067*Math.cos(t*3);
+ u.head.rotation.z+=a.stun>0?.11*Math.sin(t*24):0;
  const f=run?.92+.76*Math.sin(t*18):.085+.046*Math.sin(t*3);
  u.wL.rotation.z=f;u.wR.rotation.z=-f;
- for(let i=0;i<2;i++){u.eyes[i].scale.y=Math.min(1,.045+Math.abs((t%3.52)-1.4)*14);u.feet[i].position.z=.085+(run?beat*(i?1:-1)*.216:0)}
+ for(let i=0;i<2;i++){u.eyes[i].scale.y=Math.min(1,.045+Math.abs((t%3.52)-1.4)*10);u.feet[i].position.z=.085+(run?beat*(i?1:-1)*.216:0)}
 }
 // 광장과 경기장 바깥 풍경. 충돌과 맵 시드는 그대로 둔다.
 function scenery(id){
@@ -1170,6 +1171,9 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /* ---------- 액터 ---------- */
 function makeActor(o){const mesh=o.owner?makeOwner(o.look):makeCoco(o.pal);world.add(mesh);
+  if(o.player){
+    const halo=new THREE.Mesh(new THREE.RingGeometry(.81,.87,56),new THREE.MeshBasicMaterial({color:0xfff6be,opacity:.88,transparent:true,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.041;mesh.add(halo)
+  }
   const tag=tagSprite(o.owner?o.name+' (주인)':o.name,o.gi,o.owner?'#ffb3a7':(o.player?'#ffe36e':'#fff'));tag.position.y=o.owner?4.54:2.5;mesh.add(tag);
   return {mesh,tag,name:o.name,gi:o.gi,player:!!o.player,owner:!!o.owner,pos:new THREE.Vector3(),face:0,rad:o.owner?0.75:0.55,anim:Math.random()*9,moving:false,
     caught:false,biteCD:0,stun:0,slow:0,safe:0,grab:null,grabN:0,grabT:0,grabFx:0,seedN:0,brave:Math.random()<0.4,
@@ -1202,7 +1206,20 @@ function aiPlayers(n){return shuffle(AIN.slice()).slice(0,n).map(nm=>({name:'AI 
 function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);for(const m of ms){if(m.map&&m.map.isTexture&&!Object.values(TX).includes(m.map)){m.map.dispose();m.dispose()}}});world=new THREE.Group();scene.add(world);actors=[];npcs=[];seedMeshes=[];lureRing=null}
 
 /* ---------- 광장 ---------- */
+let plazaBreeze=null;
 function buildPlaza(){
+  const geo=new THREE.BufferGeometry(),xyz=new Float32Array(96*3),seeds=rng(645);
+  const motes=Array.from({length:96},()=>[seeds()*38-19,seeds()*7,seeds()*28-9,seeds()*6.28]);
+  geo.setAttribute('position',new THREE.BufferAttribute(xyz,3));
+  const map=new THREE.CanvasTexture(cv(32,32,c=>{const g=c.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#fffede');g.addColorStop(.23,'#fff8c6');g.addColorStop(1,'#ffdfa000');c.fillStyle=g;c.fillRect(0,0,32,32)}));
+  const pollen=new THREE.Points(geo,new THREE.PointsMaterial({map,size:.19,depthWrite:false,transparent:true,opacity:.87}));pollen.frustumCulled=false;world.add(pollen);
+  const ripples=new THREE.InstancedMesh(new THREE.RingGeometry(.95,1,34).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xe4ffff,transparent:true,opacity:.65,depthWrite:false}),4);
+  world.add(ripples);const m=new THREE.Matrix4();
+  plazaBreeze=t=>{
+   motes.forEach(([x,y,z,a],j)=>{xyz[j*3]=x+Math.sin(a+t*.41);xyz[j*3+1]=(7+y+t*.29)%7;xyz[j*3+2]=z+Math.cos(a+t*.37)});geo.attributes.position.needsUpdate=true;
+   for(let j=0;j<4;j++){const r=.68+((t*.53+j*.71)%2.83);ripples.setMatrixAt(j,m.makeScale(r,1,r).setPosition(0,.896,0))}ripples.instanceMatrix.needsUpdate=true
+  };
+
   scene.background=new THREE.Color('#a8dcff');scene.fog=new THREE.Fog('#a8dcff',70,170);
   const W=world,circles=[];
   const far=new THREE.Mesh(new THREE.PlaneGeometry(400,400),M('#7cc46a'));far.rotation.x=-PI/2;far.position.y=-0.03;far.receiveShadow=true;W.add(far);
@@ -1839,7 +1856,7 @@ let zoomFactor=1;
 function followCamera(dt,snap=false){
  const portrait=THREE.MathUtils.clamp((1.08-cam.aspect)/.56,0,1);
  const plaza=mode==='plaza';
- const base=plaza?5.6+5.9*portrait:7.2+3.7*portrait;
+ const base=plaza?5.6+4.6*portrait:7.2+3.7*portrait;
  const distance=base*zoomFactor*(me.owner?1.17:1);
  const label=1.65*(1+portrait*.38)*Math.max(.9,zoomFactor);
  me.tag.scale.set(label,label*.25,1);
@@ -1921,7 +1938,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(0.1,clock.getDelta
   else{if(mode==='plaza')plazaUpdate(dt);else if(mode==='game'&&G)gameUpdate(dt);
     followCamera(dt)}
   for(const a of actors)animate(a,dt);
-  viewUpdate(dt);R.render(scene,cam)}
+  viewUpdate(dt);if(mode==="plaza"&&plazaBreeze)plazaBreeze(performance.now()*.001);R.render(scene,cam)}
 
 /* ---------- 시작 ---------- */
 function makeThumbs(){const tr=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});tr.setSize(320,200,false);
@@ -2080,5 +2097,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -->
-<script src="lab-notice3.js"></script></body>
+<script src="lab-notice3.js"></script><style>
+#joy{background:radial-gradient(#ffffff47,#21435960);box-shadow:inset 0 2px 9px #193d5859,0 2px 6px #21435933}
+#knob{background:radial-gradient(circle at 40% 23%,white,#d5f2ff);box-shadow:0 4px 8px #22394655}
+#quick button{font-weight:bold;min-height:43px;border-radius:17px;text-shadow:0 1px #0003}
+#quick #solo{background:linear-gradient(#ffcb5d,#ff9c32);color:#562e19}
+#quick #mini{background:linear-gradient(#11ae94,#007866)}
+#quick #online{background:linear-gradient(#956bee,#6640b7)}
+@media(max-width:600px) and (orientation:portrait){#quick{bottom:calc(22px + env(safe-area-inset-bottom))}#joy{bottom:calc(20px + env(safe-area-inset-bottom))}}
+</style></body>
 </html>
