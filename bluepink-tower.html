@@ -568,6 +568,7 @@ html,body{touch-action:manipulation}
       <button class="tab" data-c="bag">🎒 가방</button>
       <button class="tab" data-c="shoes">👟 신발</button>
     </div>
+    <div id="dyes" style="flex:none;justify-content:center;align-items:center;gap:4px;margin:2px 0 9px"></div>
     <div class="itemList" id="avaList"></div>
     <button class="btn btnGhost" id="avaClose" style="width:100%;margin-top:10px;">← 닫기</button>
   </div>
@@ -972,7 +973,7 @@ function bake(g,rough=.58){
  let geo=new T3.BufferGeometry();for(const [k,v] of [['position',pos],['normal',norm],['color',col]])geo.setAttribute(k,new T3.Float32BufferAttribute(v,3));geo.setIndex(ids);
  return piece(g,geo,new T3.MeshStandardMaterial({vertexColors:true,roughness:rough}),0,0,0)
 }
-function facePaint(style,closed,boy){
+function facePaint(style,closed,boy,mood=''){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=448;let c=canvas.getContext('2d');
  function oval(x,y,a,b,f,ang=0){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,ang,0,7);c.fill()}
  function line(x,y,a,b,u,v,w,f){c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(a,b,u,v);c.lineWidth=w;c.strokeStyle=f;c.lineCap='round';c.stroke()}
@@ -980,7 +981,8 @@ function facePaint(style,closed,boy){
  for(let s of [-1,1]){
  let x=256+s*89,y=230;
  let blush=c.createRadialGradient(x+s*30,287,0,x+s*30,287,56);blush.addColorStop(0,style==='face_blush'?'#ff6578':'#ff8d83dc');blush.addColorStop(1,'#ff927900');oval(x+s*30,287,56,38,blush);
- line(x-32,154+(angry?s*16:0),x,135,x+33,154-(angry?s*16:0),9,'#6c3826');
+ if(mood==='air')line(x-32,140,x,113,x+33,140,9,'#6c3826');
+ else line(x-32,154+(angry?s*16:0),x,135,x+33,154-(angry?s*16:0),9,'#6c3826');
  if(closed||style==='face_wink'&&s===1){line(x-37,237,x,195,x+37,237,12,dark);continue}
  oval(x,y,45,54,'#fff9f0');oval(x-s*5,y-3,33,49,dark);
  let iris=c.createLinearGradient(0,200,0,273);iris.addColorStop(0,'#311822');iris.addColorStop(1,'#e68427');oval(x-s*5,y,29,44,iris);oval(x-s*5,y-6,21,32,'#2d1220');
@@ -989,13 +991,15 @@ function facePaint(style,closed,boy){
  oval(x-13,204,12,14,'white');oval(x+12,249,6,6,'#fffad0');if(style==='face_star'){c.fillStyle='#ffdf50';c.font='62px sans-serif';c.fillText('★',x-31,249)}
  }
  oval(256,273,6,4,'#de856c');
- if(angry)line(231,322,256,304,281,322,6,dark);
+ if(mood==='air'){oval(256,322,19,23,dark);oval(256,333,13,8,'#f87d89')}
+ else if(mood==='land')line(218,305,256,347,294,305,9,dark);
+ else if(angry)line(231,322,256,304,281,322,6,dark);
  else{c.beginPath();c.moveTo(215,301);c.quadraticCurveTo(256,309,297,301);c.bezierCurveTo(293,371,219,371,215,301);c.fillStyle='#742136';c.fill();oval(256,339,23,11,'#ff7784');line(225,306,256,311,287,306,7,'#fffdf5')}
  let t=new T3.CanvasTexture(canvas);t.encoding=T3.sRGBEncoding;t.anisotropy=4;return t
 }
 function buildKid(cfg){
  const av=new T3.Group(),root=mount3(av,0,.79),body=mount3(root),head=mount3(body,0,.925,.016);
- const boy=cfg.type==='boy',basic=!cfg.shirt||cfg.shirt==='shirt_basic',pink=boy?0x2183eb:0xf22b72,shirt=basic?pink:shirtColorOf(cfg.shirt),skin=0xffb981,white=0xfff8f0,hair=boy?0x341820:0x481d13;
+ const boy=cfg.type==='boy',basic=!cfg.shirt||cfg.shirt==='shirt_basic',pink=boy?0x2183eb:0xf22b72,shirt=basic?pink:shirtColorOf(cfg.shirt),skin=0xffb981,white=0xfff8f0,hair=dye(cfg,boy?0x341820:0x481d13);
  const bare=['pants_basic','pants_short','pants_skirt',undefined].includes(cfg.pants),pants=cfg.pants==='pants_basic'||!cfg.pants?0x241a35:pantsColorOf(cfg.pants);
  const p=av.userData.parts={kid:true,root,body,head,legs:[],arms:[],knees:[],elbows:[],feet:[],swing:[],blend:0,air:0,cycle:0,land:0,was:false};
  av.userData.cfg=cfg;
@@ -1080,7 +1084,7 @@ function buildKid(cfg){
  const geom=new T3.SphereGeometry(1,36,28,Math.PI/2-1.23,2.46,Math.PI/2-1.06,2.12);
  const face=piece(head,geom,new T3.MeshBasicMaterial({map:paint,transparent:true,depthWrite:false,toneMapped:false}),0,0,0);
  face.scale.set(.447,.431,.417);face.castShadow=false;face.renderOrder=2;
- p.face=face;p.paint=paint;p.blink=blink;
+ p.face=face;p.paint=paint;p.blink=blink;p.style=cfg.face;p.boy=boy;p.nextBlink=1+Math.random()*2.3;
  if(cfg.face==='face_cool'){
   piece(head,softBox(.24,.033,.038,.01),0x311e45,0,0,.438);
   for(let d of [-1,1]){
@@ -1097,7 +1101,7 @@ function buildKid(cfg){
  }
  const locks=mount3(head);p.locks=locks;
  orb(locks,hair,0,.095,-.104,.513,.472,.426,28);
- const cut=cfg.hair||'hair_none',tone=boy?0x502638:0x622916,accent=boy?0x38c6ff:0xff5084;
+ const cut=cfg.hair||'hair_none',tone=cfg.hairColor?shade(hair,.89):boy?0x502638:0x622916,accent=boy?0x38c6ff:0xff5084;
  orb(locks,hair,0,.287,-.006,.475,.277,.407,28);
  const long=cut==='hair_long',bob=cut==='hair_bob',plain=cut==='hair_none';
  for(let j=-5;j<=5;j++){
@@ -1138,10 +1142,10 @@ function buildKid(cfg){
  }
  for(const s of [-1,1]){
  strand(locks,hair,[[.133,.431,.204],[s*.24,.31,.312],[s*.409,.166,.174],[s*.433,-.117,.115],[s*.35,-.206,.16]],.093,0,.87);
- strand(locks,0x5b2617,[[.101,.438,.211],[.16*s,.341,.315],[s*.32,.252,.323],[s*.47,.102,.158]],.1,0,.83);
+ strand(locks,cfg.hairColor?shade(hair,1.06):0x5b2617,[[.101,.438,.211],[.16*s,.341,.315],[s*.32,.252,.323],[s*.47,.102,.158]],.1,0,.83);
  }
  strand(locks,hair,[[.195,.426,.212],[.053,.35,.37],[-.116,.232,.409],[-.316,.15,.325]],.091,0,.7);
- strand(locks,0x672c16,[[.125,.445,.267],[.052,.355,.424],[-.024,.252,.455],[-.135,.167,.398]],.055,0,.72);
+ strand(locks,cfg.hairColor?shade(hair,1.12):0x672c16,[[.125,.445,.267],[.052,.355,.424],[-.024,.252,.455],[-.135,.167,.398]],.055,0,.72);
  if(plain)strand(locks,hair,[[.13,.478,.143],[.094,.603,.068],[-.027,.627,.03],[-.097,.586,.04]],.021,0);
  bake(locks,.53);let band=mount3(head,0,cut==='hair_afro'?.184:.081,.064);band.scale.setScalar(1.48);addBand(band,cfg.band);
  if(['band_ribbon','band_cat','band_bear'].includes(cfg.band)){
@@ -1174,7 +1178,13 @@ function poseKid(av,dt,speed,airborne,vy,t,riding=false){
  p.body.position.y=breath;
  p.head.rotation.set(-p.body.rotation.x*.72-.08*a+.084*fall*a+.02*Math.sin(t*2),-sway*.14+.065*Math.sin(t*1.7)*(1-m),.057*sway+.024*Math.sin(t*2.4));
  p.locks.rotation.x=.06*Math.sin(2*r-.62)*m+.12*a-.16*land+.018*Math.sin(t*2.6);
- const tex=(t%3.83<.108&&t>.16)?p.blink:p.paint;if(p.face.material.map!==tex)p.face.material.map=tex;
+ p.nextBlink-=dt;
+ if(p.nextBlink<-.155)p.nextBlink=2+Math.random()*2.4;
+ let tex=p.paint;
+ if(p.nextBlink<0)tex=p.blink;
+ else if(air&&p.flight>.08)tex=p.surprise||(p.surprise=facePaint(p.style,false,p.boy,'air'));
+ else if(p.since<.34)tex=p.joy||(p.joy=facePaint(p.style,true,p.boy,'land'));
+ if(p.face.material.map!==tex)p.face.material.map=tex;
  for(let i=0;i<2;i++){
   const side=i?1:-1,ph=r+i*Math.PI,lead=i===p.lead;
   const u=(ph/(2*Math.PI))%1,w=sat((u-.30)/.70);
@@ -1438,7 +1448,7 @@ function buildAvatar(cfg){
   parts.headMesh = headMesh;
 
   // ---------- HAIR ----------
-  addHair(headG, cfg.hair, type);
+  addHair(headG, cfg.hair, type,cfg);
 
   // ---------- FACE ----------
   addFace(headG, cfg.face, type);
@@ -1571,7 +1581,13 @@ function buildShoe(id){
   return g;
 }
 
-function addHair(headG, id, type){
+function dye(cfg,base){
+ return /^#[a-f0-9]{6}$/i.test(cfg.hairColor)?parseInt(cfg.hairColor.slice(1),16):base
+}
+function shade(hair,factor){
+ const c=new T3.Color(hair).multiplyScalar(factor);return c.setRGB(Math.min(1,c.r),Math.min(1,c.g),Math.min(1,c.b)).getHex()
+}
+function addHair(headG, id, type,cfg){
   if (!id || id === 'hair_none'){
     if (type !== 'cat'){
       // default simple hair cap
@@ -1584,7 +1600,7 @@ function addHair(headG, id, type){
     }
     return;
   }
-  const HC = 0x4a3020, HC2 = 0x6a4530;
+  const HC=dye(cfg,0x4a3020), HC2=cfg.hairColor?shade(HC,1.09):0x6a4530;
   const cap = () => {
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10, 0, Math.PI*2, 0, Math.PI/1.8), mat(HC, 0.9));
     h.position.y = 0.03; h.scale.set(1,1.06,0.98); h.castShadow = true;
@@ -1634,11 +1650,11 @@ function addHair(headG, id, type){
     }
   } else if (id === 'hair_spiky'){
     const c = cap();
-    c.material = mat(0x2a2a3a, 0.9);
+    c.material = mat(dye(cfg,0x2a2a3a), 0.9);
     for (let i=0;i<9;i++){
       const a = (i/9)*Math.PI*2;
       const rr = 0.20 + Math.random()*0.08;
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 5), mat(i%2 ? PINK : BLUE, 0.7));
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 5), mat(dye(cfg,i%2 ? PINK : BLUE), 0.7));
       sp.position.set(Math.sin(a)*rr, 0.26 + Math.random()*0.06, Math.cos(a)*rr * 0.9);
       sp.rotation.set((Math.random()-0.5)*0.5, 0, (Math.random()-0.5)*0.5);
       sp.castShadow = true;
@@ -1671,12 +1687,12 @@ function addHair(headG, id, type){
     for (let i=0;i<16;i++){
       const a = (i/16)*Math.PI*2;
       const rr = 0.30;
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), mat(0x2a1a12, 0.95));
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 6), mat(dye(cfg,0x2a1a12), 0.95));
       p.position.set(Math.sin(a)*rr, 0.10 + Math.cos(i*1.7)*0.13, Math.cos(a)*rr*0.85);
       p.castShadow = true;
       headG.add(p);
     }
-    const top = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), mat(0x2a1a12, 0.95));
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), mat(dye(cfg,0x2a1a12), 0.95));
     top.position.y = 0.16;
     headG.add(top);
   }
@@ -1768,7 +1784,7 @@ function addFace(headG, id, type){
       hg.add(e);
       const sh = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), white);
       sh.position.set(sx + 0.016, y + 0.017, z + 0.028);
-      hg.add(sh);
+      hg.add(sh);(hg.userData.eyes??=[]).push([e,sh]);
     }
   }
   function smile(hg, z, y){
@@ -2077,7 +2093,7 @@ for (const k of Object.keys(M)) M[k].userData.shared = true;
 // is evicted and the screen goes blank. Shared resources (userData.shared) are skipped.
 function disposeObject3D(root){
   if (!root) return;
-  root.userData.parts?.blink?.dispose();root.userData.parts?.paint?.dispose();
+  root.userData.parts?.surprise?.dispose();root.userData.parts?.joy?.dispose();root.userData.parts?.blink?.dispose();root.userData.parts?.paint?.dispose();
   root.traverse(o => {
     if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared)) o.geometry.dispose();
     if (o.material){
@@ -2951,7 +2967,7 @@ function updateCoinUI(){
 function avaCfg(){
   return {
     type: prog.charType,
-    hair: prog.equipped.hair, shirt: prog.equipped.shirt, pants: prog.equipped.pants,
+    hairColor:prog.hairColor, hair: prog.equipped.hair, shirt: prog.equipped.shirt, pants: prog.equipped.pants,
     band: prog.equipped.band, face: prog.equipped.face, bag: prog.equipped.bag, shoes: prog.equipped.shoes
   };
 }
@@ -3931,6 +3947,10 @@ function animateAvatarWalk(av, phase, moving, airborne){
   const p = av.userData.parts;
   if (!p) return;
   if(p.kid){const t=performance.now()/1000,dt=Math.min(.08,t-(p.lastT||t-.016));p.lastT=t;poseKid(av,dt,moving?7:0,airborne,0,t);return}
+  if(p.head?.userData.eyes){
+    const close=performance.now()%3450<155;
+    for(const [e,sh] of p.head.userData.eyes){e.scale.y=close?.15:airborne?1.19:1;sh.visible=!close}
+  }
   const sw = moving ? Math.sin(phase*2.2) * 0.55 : 0;
   if (p.legs){
     p.legs[0].rotation.x = airborne ? -0.35 : sw;
@@ -4449,6 +4469,22 @@ function renderAvaShop(){
   updateCoinUI();
   const list = document.getElementById('avaList');
   list.innerHTML = '';
+  const bar=document.getElementById('dyes');
+  bar.replaceChildren();bar.style.display=avaCat==='hair'?'flex':'none';
+  if(avaCat==='hair'){
+   const active=prog.hairColor||(prog.charType==='boy'?'#341820':prog.charType==='cat'?'#4a3020':'#481d13');
+   const pick=color=>{prog.hairColor=color;saveProg();renderAvaShop()};
+   const colors=['#181522',prog.charType==='boy'?'#341820':prog.charType==='cat'?'#4a3020':'#481d13','#b36238','#ffce74','#ff78af','#b490ff','#469aff','#54d8be','#f8f4ff'];
+   colors.forEach((color,i)=>{
+    const b=document.createElement('button');b.setAttribute('aria-label',['블랙','기본 갈색','밤색','금발','핑크','라벤더','파랑','민트','화이트'][i]);
+    b.style.cssText='padding:0;flex:0 1 29px;min-width:0;height:30px;border-radius:50%;color:white;border:2px solid white;text-shadow:0 1px 3px #39144c;background:'+color+';box-shadow:0 0 0 '+(color===active?'2px #743bc5':'1px #e1cce9');
+    b.setAttribute('aria-pressed',color===active);b.textContent=color===active?'✓':'';
+    b.onclick=()=>pick(color);bar.append(b)
+   });
+   const custom=document.createElement('input');custom.type='color';custom.value=active;custom.setAttribute('aria-label','머리색 직접 선택');
+   custom.style.cssText='width:33px;height:32px;flex:none;border:0;border-radius:9px;padding:3px;background:linear-gradient(135deg,#ff6794,#ffdf70,#55eaca,#699aff,#d480ff)';
+   custom.onchange=()=>pick(custom.value);bar.append(custom)
+  }
   for (const it of AVA_SHOP[avaCat]){
     const owned = !!prog.owned[it.id];
     const eq = prog.equipped[avaCat] === it.id;
