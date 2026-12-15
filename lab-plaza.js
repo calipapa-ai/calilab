@@ -151,13 +151,7 @@ function wander(c,dt){
  if(c.moving)return;c.wait-=dt;if(c.wait>0)return;
  c.wait=3+Math.random()*6;let x,y,n=0;do{x=Math.random();y=Math.random();n++}while(blocked(x,y)&&n<20);c.tx=x;c.ty=y
 }
-function setNpcs(){
- const crowd=chars.size;
- if(crowd>=4){npcs=[];return}
- if(npcs.length)return;
- const pool=ORDER.filter(k=>!['girl','boy'].includes(k)&&k!==me?.av);
- for(let i=0;i<2;i++){const av=pool.splice(Math.floor(Math.random()*pool.length),1)[0];npcs.push(newChar('npc'+i,'',av,.15+Math.random()*.7,.3+Math.random()*.6,false,true))}
-}
+function setNpcs(){npcs=[]} /* 광장에는 실제로 접속한 사람만 보인다 */
 
 /* ---------- 그리기 ---------- */
 let raf=0,last=0,shown=false;
@@ -208,20 +202,35 @@ function frame(now){
  /* 이름표와 말풍선 */
  o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,ov.width,ov.height);
  const k=S*dpr;o.textAlign='center';o.textBaseline='middle';
- for(const it of list){
-  if(it.pr||it.c.npc&&!bubbles.has(it.c.id))continue;
-  const {c,p}=it,s=SP[c.av],hx=p.x*k,top=(p.y-s.h-2)*k;
-  if(c.name){o.font=`${Math.round(10.5*dpr)}px Quack,system-ui,sans-serif`;const tw=o.measureText(c.name).width+8*dpr,th=15*dpr;
-   o.fillStyle=c.isMe?'#ffd86e':'#1a1236e0';rr(o,hx-tw/2,top-th,tw,th,4*dpr);o.fill();
-   o.fillStyle=c.isMe?'#2b1838':'#f3ecff';o.fillText(c.name,hx,top-th/2+dpr*.5)}
-  const b=bubbles.get(c.id);
-  if(b){if(performance.now()>b.until){bubbles.delete(c.id);continue}
-   o.font=`${Math.round(12*dpr)}px Quack,system-ui,sans-serif`;const lines=wrap(o,b.text,130*dpr),lh=15*dpr,bw=Math.max(...lines.map(l=>o.measureText(l).width))+14*dpr,bh=lines.length*lh+9*dpr;
-   let bx=Math.min(ov.width-bw-3*dpr,Math.max(3*dpr,hx-bw/2)),by=Math.max(2*dpr,top-(c.name?19:4)*dpr-bh);
-   o.fillStyle='#2b1838';rr(o,bx-1.5*dpr,by-1.5*dpr,bw+3*dpr,bh+3*dpr,7*dpr);o.fill();
-   o.fillStyle='#fffaf0';rr(o,bx,by,bw,bh,6*dpr);o.fill();
-   o.beginPath();o.moveTo(hx-4*dpr,by+bh);o.lineTo(hx,by+bh+5*dpr);o.lineTo(hx+4*dpr,by+bh);o.fill();
-   o.fillStyle='#2b1838';lines.forEach((l,i)=>o.fillText(l,bx+bw/2,by+4.5*dpr+lh*(i+.5)))}
+ const tags=[],boxes=[],later=[];
+ const hitR=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+ /* 1) 이름표: 겹치면 위로 쌓기 */
+ o.font=`${Math.round(10.5*dpr)}px Quack,system-ui,sans-serif`;
+ for(const it of [...list].reverse()){
+  if(it.pr||it.c.npc)continue;
+  const {c,p}=it,s=SP[c.av],hx=p.x*k,th=15*dpr;let top=(p.y-s.h-2)*k;
+  if(!c.name){later.push({c,hx,top});continue}
+  const tw=o.measureText(c.name).width+8*dpr;
+  let r={x:hx-tw/2,y:top-th,w:tw,h:th};
+  for(let n=0;n<5&&tags.some(t=>hitR(r,t));n++){top-=th+3*dpr;r={x:hx-tw/2,y:top-th,w:tw,h:th}}
+  tags.push(r);later.push({c,hx,top,tag:true});
+  o.fillStyle=c.isMe?'#ffd86e':'#1a1236e0';rr(o,r.x,r.y,tw,th,4*dpr);o.fill();
+  o.fillStyle=c.isMe?'#2b1838':'#f3ecff';o.fillText(c.name,hx,top-th/2+dpr*.5)
+ }
+ /* 2) 말풍선: 이름표와 다른 말풍선을 피해서 위로 */
+ o.font=`${Math.round(12*dpr)}px Quack,system-ui,sans-serif`;
+ for(const {c,hx,top,tag} of later){
+  const b=bubbles.get(c.id);if(!b)continue;
+  if(performance.now()>b.until){bubbles.delete(c.id);continue}
+  const lines=wrap(o,b.text,130*dpr),lh=15*dpr,bw=Math.max(...lines.map(l=>o.measureText(l).width))+14*dpr,bh=lines.length*lh+9*dpr;
+  let bx=Math.min(ov.width-bw-3*dpr,Math.max(3*dpr,hx-bw/2)),by=top-(tag?19:4)*dpr-bh;
+  for(let n=0;n<6&&[...boxes,...tags].some(t=>hitR({x:bx,y:by,w:bw,h:bh+5*dpr},t));n++)by-=lh;
+  by=Math.max(2*dpr,by);boxes.push({x:bx,y:by,w:bw,h:bh+5*dpr});
+  const tailTop=by+bh;
+  o.fillStyle='#2b1838';rr(o,bx-1.5*dpr,by-1.5*dpr,bw+3*dpr,bh+3*dpr,7*dpr);o.fill();
+  o.fillStyle='#fffaf0';rr(o,bx,by,bw,bh,6*dpr);o.fill();
+  o.beginPath();o.moveTo(hx-4*dpr,tailTop);o.lineTo(hx,tailTop+5*dpr);o.lineTo(hx+4*dpr,tailTop);o.fill();
+  o.fillStyle='#2b1838';lines.forEach((l,i)=>o.fillText(l,bx+bw/2,by+4.5*dpr+lh*(i+.5)))
  }
  schedule()
 }
