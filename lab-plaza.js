@@ -161,12 +161,22 @@ function setNpcs(){
 
 /* ---------- 그리기 ---------- */
 let raf=0,last=0,shown=false;
-function layout(){
+let lastLayoutW=0;
+function layout(force){
  const w=root.clientWidth;if(!w)return false;
- const ch=Math.max(220,Math.min(330,w*.34));
- S=Math.max(2,Math.round(ch/116));const nh=Math.round(ch/S),nw=Math.ceil(w/S);
+ if(!force&&w===lastLayoutW&&W)return true;lastLayoutW=w;
+ const mobile=w<700,top=root.getBoundingClientRect().top+scrollY;
+ const fixed=$('plazaBar').offsetHeight+$('plazaSub').offsetHeight+2;
+ let ch,lh;
+ if(mobile){
+  const avail=Math.max(420,innerHeight-Math.min(top,innerHeight*.4)-14);
+  lh=Math.round(Math.max(92,Math.min(170,avail*.22)));
+  ch=Math.max(230,avail-lh-fixed)
+ }else{ch=Math.max(220,Math.min(330,w*.34));lh=140}
+ $('plazaLog').style.height=lh+'px';
+ S=mobile?2:Math.max(2,Math.round(ch/116));const nh=Math.round(ch/S),nw=Math.ceil(w/S);
  dpr=Math.min(3,window.devicePixelRatio||1);
- if(nw!==W||nh!==H||w!==cssW){W=nw;H=nh;FT=Math.round(H*.44);cssW=w;
+ if(nw!==W||nh!==H||w!==cssW){W=nw;H=nh;FT=Math.max(46,Math.min(64,Math.round(H*.3)));cssW=w;
   cv.width=W;cv.height=H;cv.style.width=W*S+'px';cv.style.height=H*S+'px';
   ov.width=Math.round(W*S*dpr);ov.height=Math.round(H*S*dpr);ov.style.width=W*S+'px';ov.style.height=H*S+'px';
   $('plazaStage').style.height=H*S+'px';paintBackground();PROPS=props()}
@@ -231,7 +241,7 @@ cv.parentElement.addEventListener('pointerdown',e=>{
  const c=hit(ix,iy);
  if(c&&c!==me){
   if(c.npc){c.hop=.45;say(c.id,SAY[c.av]);return}
-  say(c.id,'같이 놀자!',1800);setTimeout(()=>$('partyOpen')?.click(),350);return
+  say(me.id,c.name+'! 같이 놀자!',1800);setTimeout(()=>$('partyOpen')?.click(),350);return
  }
  if(c===me){me.hop=.45;send('hop',{id:me.id});return}
  const x=Math.min(1,Math.max(0,(ix-4)/(W-8))),y=Math.min(1,Math.max(0,(iy-FT-4)/(H-FT-6)));
@@ -241,29 +251,52 @@ cv.parentElement.addEventListener('pointerdown',e=>{
 });
 function say(id,text,ms=5200){bubbles.set(id,{text,until:performance.now()+ms})}
 
-/* ---------- 온라인 ---------- */
-let db=null,ch=null,online=false,retry=0,retryT=0,mvT=0,trackT=0,lastMv=0,lastSay=0;
+/* ---------- 온라인 (같이 놀기와 같은 광장 채널) ---------- */
+let db=null,ch=null,online=false,retry=0,retryT=0,mvT=0,trackT=0,lastMv=0,lastSay=0,away=false;
+const clocks=new Map(),seenKeys=new Set();
 function status(){
  const n=chars.size;$('plazaN').textContent=online?`광장에 ${n}명`:(db?'광장에 연결 중…':'혼자 있는 광장')
 }
 async function send(event,payload){try{return online&&await ch.send({type:'broadcast',event,payload})==='ok'}catch{return false}}
-function track(){clearTimeout(trackT);trackT=setTimeout(()=>{if(online&&me)ch.track({id:me.id,name:me.name,av:me.av,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}).catch(()=>{})},400)}
+function track(){clearTimeout(trackT);trackT=setTimeout(()=>{if(online&&me&&!away)ch.track({id:me.id,name:me.name,busy:false,listing:null,av:me.av,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}).catch(()=>{})},400)}
 function moveOut(){
  const now=Date.now(),go=()=>{lastMv=Date.now();send('mv',{id:me.id,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)});track()};
  clearTimeout(mvT);if(now-lastMv>220)go();else mvT=setTimeout(go,220)
 }
+function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function people(){return ch?Object.values(ch.presenceState()).map(a=>a[a.length-1]).filter(p=>p&&valid(p.id)&&clean(p.name,12)):[]}
 function sync(){
  const seen=new Set([me.id]);
- for(const list of Object.values(ch.presenceState())){
-  const p=list[list.length-1];if(!p||!valid(p.id)||p.id===me.id||seen.has(p.id))continue;
-  const name=clean(p.name,12),av=ORDER.includes(p.av)?p.av:'coco',x=num(p.x)??.5,y=num(p.y)??.8;if(!name)continue;
+ for(const p of people()){
+  if(p.id===me.id||seen.has(p.id))continue;
+  const name=clean(p.name,12);if(name===me.name)continue;
+  const h=hash(p.id),av=ORDER.includes(p.av)?p.av:ORDER[h%ORDER.length],x=num(p.x)??(.1+(h%80)/100),y=num(p.y)??(.5+(h>>8)%45/100);
   seen.add(p.id);
   let c=chars.get(p.id);
   if(!c){c=newChar(p.id,name,av,x,y);chars.set(p.id,c)}
-  c.name=name;c.av=av;if(!c.moving){c.tx=x;c.ty=y}
+  c.name=name;c.av=av;c.busy=!!p.busy;if(!c.moving&&p.x!=null){c.tx=x;c.ty=y}
  }
  for(const id of [...chars.keys()])if(!seen.has(id)){chars.delete(id);bubbles.delete(id)}
  setNpcs();status()
+}
+function heard(p){
+ if(!p||!valid(p.id)||typeof p.body!=='string')return;
+ const body=clean(p.body,70);if(!body)return;
+ const key=typeof p.key==='string'?p.key.slice(0,32):'';if(key&&seenKeys.has(p.id+key))return;
+ const u=people().find(x=>x.id===p.id);if(!u)return;
+ const name=clean(u.name,12),mine=p.id===me.id||name===me.name;
+ if(!mine&&Date.now()-(clocks.get(p.id)||0)<650)return;clocks.set(p.id,Date.now());
+ if(key)seenKeys.add(p.id+key);
+ const m={id:p.id,name,body,mine,key,at:Date.now()};
+ if(!mine&&muted.has(p.id))return;
+ try{window.labBell?.add({id:m.id,name,body,mine,key},!mine&&!inView)}catch{}
+ logAdd(m);if(chars.has(p.id))say(p.id,body)
+}
+function invited(p){
+ if(!p||p.to!==me?.id||muted.has(p.from))return;
+ const u=people().find(x=>x.id===p.from);if(!u)return;
+ const n=clean(u.name,12);if(chars.has(p.from))say(p.from,'같이 놀자!');
+ logAdd({id:p.from,name:n,body:'같이 놀자고 초대했어! 여기를 누르면 같이 놀기가 열려.',invite:true,at:Date.now()})
 }
 async function connect(){
  clearTimeout(retryT);
@@ -272,12 +305,13 @@ async function connect(){
   if(!db)db=supabase.createClient("https://cpxyozkhijzlaukbybrz.supabase.co","sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR",{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
   if(ch){db.removeChannel(ch);ch=null}
   online=false;status();
+  const c=ch=db.channel('calilab:hall:v1',{config:{presence:{key:me.id},broadcast:{ack:true}}});
   setTimeout(()=>{if(!online&&ch===c)$('plazaN').textContent='광장 연결을 기다리는 중'},9000);
-  const c=ch=db.channel('calilab:plaza:v1',{config:{presence:{key:me.id},broadcast:{ack:true}}});
   c.on('presence',{event:'sync'},()=>{if(ch===c)sync()})
   .on('broadcast',{event:'mv'},({payload:p})=>{if(ch!==c||!p||!valid(p.id))return;const u=chars.get(p.id),x=num(p.x),y=num(p.y);if(u&&x!=null&&y!=null){u.tx=x;u.ty=y}})
   .on('broadcast',{event:'hop'},({payload:p})=>{const u=p&&chars.get(p.id);if(u)u.hop=.45})
-  .on('broadcast',{event:'say'},({payload:p})=>{if(ch!==c||!p||!valid(p.id)||muted.has(p.id))return;const u=chars.get(p.id),b=clean(p.body);if(u&&b)say(p.id,b)})
+  .on('broadcast',{event:'say'},({payload:p})=>{if(ch===c)heard(p)})
+  .on('broadcast',{event:'invite'},({payload:p})=>{if(ch===c)invited(p)})
   .subscribe(st=>{
    if(ch!==c)return;
    if(st==='SUBSCRIBED'){online=true;retry=0;track();status()}
@@ -286,15 +320,57 @@ async function connect(){
  }catch{online=false;status()}
 }
 function disconnect(){clearTimeout(retryT);online=false;if(ch&&db)db.removeChannel(ch);ch=null;chars.clear();bubbles.clear();if(me)chars.set(me.id,me)}
+/* 같이 놀기 창이 열려 있는 동안엔 그 창이 같은 아이디로 광장에 들어가니까 여기서는 잠깐 빠진다 */
+function setAway(on){if(away===on)return;away=on;if(!ch||!online)return;if(on)ch.untrack().catch(()=>{});else track()}
+
+/* ---------- 채팅 기록 ---------- */
+const logEl=$('plazaLog');let inView=true;
+function logAdd(m){
+ const p=document.createElement('p');if(m.mine)p.className='mine';
+ const b=document.createElement(m.mine?'b':'button');b.textContent=m.mine?'나':m.name;
+ if(!m.mine){b.type='button';b.title='누르면 이 친구 말을 숨기거나 다시 보여 줘';b.onclick=()=>toggleMute(m.id,m.name)}
+ const t=document.createElement('small');t.textContent=new Date(m.at||Date.now()).toTimeString().slice(0,5);
+ const body=m.invite?document.createElement('button'):document.createElement('span');body.textContent=m.body;
+ if(m.invite){body.type='button';body.className='inv';body.onclick=()=>$('partyOpen')?.click()}
+ p.dataset.id=m.id;p.append(b,body,t);
+ const stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<30;
+ logEl.append(p);while(logEl.children.length>80)logEl.firstChild.remove();
+ if(stick||m.mine)logEl.scrollTop=logEl.scrollHeight
+}
+function logHistory(){
+ logEl.textContent='';seenKeys.clear();
+ let list=[];try{list=window.labBell?.list?.()||[]}catch{}
+ for(const m of list.slice(-60)){if(!m||typeof m.body!=='string'||muted.has(m.id))continue;if(m.key)seenKeys.add(m.id+m.key);logAdd({id:m.id,name:clean(m.name,12),body:clean(m.body,70),mine:!!m.mine,at:m.at})}
+ logEl.scrollTop=logEl.scrollHeight
+}
+function withBell(n){
+ /* 알림 종 스크립트가 늦게 불러와지니까 준비될 때까지 잠깐 기다렸다가 지난 대화를 채운다 */
+ if(!window.labBell&&n<20){setTimeout(()=>withBell(n+1),150);return}
+ try{window.labBell?.refresh?.();muted=new Set(window.labBell?.muted?.()||[])}catch{muted=new Set()}
+ logHistory()
+}
+function toggleMute(id,name){
+ const on=!muted.has(id);if(on)muted.add(id);else muted.delete(id);
+ try{window.labBell?.mute?.(id,on)}catch{}
+ for(const p of logEl.querySelectorAll('p'))if(p.dataset.id===id)p.classList.toggle('hid',on);
+ hint(on?`${name} 친구 말을 숨겼어. 이름을 다시 누르면 보여.`:`${name} 친구 말을 다시 보여 줄게.`)
+}
+if('IntersectionObserver' in window)new IntersectionObserver(e=>{inView=e[0].isIntersecting}).observe(root);
 
 /* ---------- 말하기 ---------- */
-async function talk(text){
- const body=clean(text);if(!body||!me)return;
- if(Date.now()-lastSay<1200){hint('조금 천천히 말해 줘.');return}
- lastSay=Date.now();say(me.id,body);send('say',{id:me.id,body})
+async function talk(text,input){
+ const body=clean(text,70);if(!body||!me)return;
+ if(/#party=[a-f0-9]{28}/i.test(body)){hint('초대 링크는 같이 놀기 창의 공유 버튼으로 전해 줘.');return}
+ if(Date.now()-lastSay<900){hint('조금 천천히 말해 줘.');return}
+ lastSay=Date.now();
+ const p={id:me.id,body,key:rand()};
+ if(!online){say(me.id,body);logAdd({id:me.id,name:me.name,body,mine:true,at:Date.now()});hint('아직 광장에 연결 중이라 나만 볼 수 있어.');return}
+ if(input)input.value='';
+ if(await send('say',p)){heard(p)}
+ else{if(input&&!input.value)input.value=body;hint('전송이 안 됐어. 다시 보내 줘.')}
 }
-function hint(t){const h=$('plazaHint');h.textContent=t;clearTimeout(hint.t);hint.t=setTimeout(()=>h.textContent='',2600)}
-$('plazaTalk').onsubmit=e=>{e.preventDefault();const i=$('plazaText');talk(i.value);i.value=''};
+function hint(t){const h=$('plazaHint');h.textContent=t;clearTimeout(hint.t);hint.t=setTimeout(()=>h.textContent='',3200)}
+$('plazaTalk').onsubmit=e=>{e.preventDefault();const i=$('plazaText');talk(i.value,i)};
 for(const b of document.querySelectorAll('#plazaQuick button'))b.onclick=()=>talk(b.textContent);
 
 /* ---------- 아바타 고르기 ---------- */
@@ -340,16 +416,17 @@ function start(){
  if(me&&me.name!==name)disconnect();
  const saved=lget('calilab:avatar:'+name),av=ORDER.includes(saved)?saved:null;
  me=newChar(rand(),name,av||'coco',.5,.86,true);chars.clear();chars.set(me.id,me);npcs=[];
- try{muted=new Set(window.labBell?.muted?.()||[])}catch{muted=new Set()}
- root.hidden=false;shown=true;layout();paintMine();setNpcs();status();schedule();connect();
+ root.hidden=false;shown=true;window.labPlazaOn=true;layout(true);paintMine();withBell(0);setNpcs();status();schedule();connect();
  if(!av)setTimeout(()=>openPicker(true),400)
 }
-function stop(){shown=false;root.hidden=true;disconnect();cancelAnimationFrame(raf);raf=0}
+function stop(){shown=false;window.labPlazaOn=false;root.hidden=true;logEl.textContent='';disconnect();cancelAnimationFrame(raf);raf=0}
 const ov2=$('loginOv');
 function check(){if(ov2?.classList.contains('on'))stop();else start()}
 if(ov2)new MutationObserver(check).observe(ov2,{attributes:true,attributeFilter:['class']});
 addEventListener('resize',()=>{if(shown&&layout())schedule()});
+addEventListener('orientationchange',()=>setTimeout(()=>{if(shown&&layout(true))schedule()},300));
 document.addEventListener('visibilitychange',()=>{last=0;schedule()});
-const party=$('party');if(party){party.addEventListener('close',()=>{last=0;schedule()});new MutationObserver(()=>{last=0;schedule()}).observe(party,{attributes:true,attributeFilter:['open']})}
+const party=$('party');if(party){const upd=()=>{setAway(party.open);last=0;schedule()};party.addEventListener('close',upd);new MutationObserver(upd).observe(party,{attributes:true,attributeFilter:['open']})}
+window.labPlazaId=()=>me?.id||null;
 check();setTimeout(check,800);
 })();

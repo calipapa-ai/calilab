@@ -693,7 +693,7 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
 #plazaN{color:#9ae2da}
 #plazaQuick{display:flex;gap:5px;flex-wrap:wrap}
 #plazaQuick button{padding:4px 9px;border-radius:10px;border:1px solid #3e305e;background:#251d47;color:#d9ccff;font:13px Quack,system-ui,sans-serif;cursor:pointer}
-#plazaHint{color:#ffdfa1}#plazaHint:empty:before{content:'바닥을 누르면 걸어가. 친구를 누르면 같이 놀기!';color:#8f82b8}
+#plazaHint{color:#ffdfa1}#plazaHint:empty:before{content:'바닥을 누르면 걸어가. 친구를 누르면 같이 놀기! 실명이나 연락처는 쓰지 말아 줘.';color:#8f82b8}
 #plazaPick{max-width:min(440px,94vw);width:100%;padding:18px;border:1px solid #927acb;border-radius:22px;background:#1b1540;color:#f3ecff;font-family:Quack,system-ui,sans-serif}
 #plazaPick::backdrop{background:#07041bb8}
 #plazaPick h2{font-size:19px;font-weight:400;color:#ffe295;margin:0 0 12px;text-align:center}
@@ -703,6 +703,15 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
 #plazaPickGrid canvas{width:48px;height:48px;image-rendering:pixelated}
 #plazaPickClose{display:block;margin:14px auto 0;padding:8px 22px;border-radius:12px;border:1px solid #5d4a99;background:#2a2052;color:#f3ecff;font:inherit;cursor:pointer}
 @media(max-width:400px){#plazaMeBtn small{display:none}#plazaPickGrid{gap:6px}}
+#plazaLog{overflow:auto;overscroll-behavior:contain;padding:7px 12px;background:#100c25;border-top:2px solid #2c2257;font-size:14px;line-height:1.45;color:#efe7ff;user-select:text;-webkit-user-select:text}
+#plazaLog:empty:after{content:'아직 대화가 없어. 첫 인사를 건네 봐!';display:grid;place-items:center;height:100%;color:#8f82b8}
+#plazaLog p{margin:2px 0;overflow-wrap:anywhere}
+#plazaLog p.hid{display:none}
+#plazaLog p>b,#plazaLog p>button:first-child{font:inherit;font-weight:400;color:#94ebff;background:none;border:0;padding:0 6px 0 0;cursor:pointer}
+#plazaLog p.mine>b{color:#ffd86e;cursor:default}
+#plazaLog small{margin-left:6px;font-size:11px;color:#8f82b8}
+#plazaLog .inv{font:inherit;color:#ffe29a;background:#3a2b66;border:1px solid #7d64c2;border-radius:9px;padding:1px 7px;cursor:pointer}
+#party .chatMoved{margin:4px 0 2px;color:#b7a9dd;font-size:14px}
 </style></head>
 <body>
 <div id="starfield"></div>
@@ -714,8 +723,9 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
 
   <button id="partyOpen" type="button">광장 · 같이 놀기</button></header><section id="plaza" hidden aria-label="캘리랩 광장">
 <div id="plazaStage"><canvas id="plazaPix" aria-label="광장 그림. 바닥을 누르면 내 아바타가 걸어가요."></canvas><canvas id="plazaTop" aria-hidden="true"></canvas></div>
+<div id="plazaLog" role="log" aria-label="광장 채팅" tabindex="0"></div>
 <div id="plazaBar"><button type="button" id="plazaMeBtn" aria-label="내 아바타 바꾸기"><canvas id="plazaMe" width="34" height="34"></canvas><span><b id="plazaMeName"></b><small>아바타 바꾸기</small></span></button>
-<form id="plazaTalk"><input id="plazaText" maxlength="30" autocomplete="off" placeholder="광장에 한마디" aria-label="광장에 한마디"><button>말하기</button></form></div>
+<form id="plazaTalk"><input id="plazaText" maxlength="70" autocomplete="off" placeholder="광장에 한마디" aria-label="광장에 한마디"><button>말하기</button></form></div>
 <div id="plazaSub"><span id="plazaN"></span><span id="plazaQuick"><button type="button">안녕!</button><button type="button">같이 놀자!</button><button type="button">무슨 게임 할까?</button></span><span id="plazaHint" role="status"></span></div>
 </section><div class="hero" aria-label="추천 게임">
     <div class="slides">
@@ -1339,11 +1349,11 @@ document.getElementById('qclose').onclick=()=>guide.close()
 <dialog id="party" aria-label="같이 놀기">
 <header><button id="partyClose" aria-label="닫기">×</button><small>CALI LAB　✦　LIVE</small><h2>같이 놀기</h2><div id="pState" role="status">광장에 연결 중…</div></header>
 <section id="pHall">
-<div id="pInvite"></div><div class="pTitle">광장 채팅 <small id="pN"></small></div>
-<div id="pPublic" role="log" aria-label="광장 전체 채팅"></div>
-<div id="pQuick"><button>안녕! 👋</button><button>같이 놀자!</button><button>무슨 게임 할까?</button></div>
-<form id="pTalk" class="pLine"><input maxlength="70" id="pText" autocomplete="off" placeholder="광장 모두에게 한마디" aria-label="광장 메시지"><button>전송</button></form>
-<div class="pInfo">광장에 있는 모두가 볼 수 있어. 실명이나 연락처는 쓰지 말아 줘. 닉네임을 누르면 그 친구의 메시지를 숨길 수 있어.</div>
+<div id="pInvite"></div><div class="pTitle" hidden>광장 채팅 <small id="pN"></small></div><div class="chatMoved">광장 채팅은 첫 화면 광장에서 할 수 있어. 여기서는 함께할 게임과 방을 골라 봐.</div>
+<div id="pPublic" role="log" aria-label="광장 전체 채팅" hidden></div>
+<div id="pQuick" hidden><button>안녕!</button><button>같이 놀자!</button><button>무슨 게임 할까?</button></div>
+<form id="pTalk" class="pLine" hidden><input maxlength="70" id="pText" autocomplete="off" placeholder="광장 모두에게 한마디" aria-label="광장 메시지"><button>전송</button></form>
+<div class="pInfo" hidden>광장에 있는 모두가 볼 수 있어. 실명이나 연락처는 쓰지 말아 줘. 닉네임을 누르면 그 친구의 메시지를 숨길 수 있어.</div>
 
 <div class="pTitle">함께할 게임</div>
 <div id="pGames"></div>
@@ -1537,7 +1547,7 @@ async function connect(){
 }
 function show(){
  const s=window.CLA.session();if(!s||dlg.open)return;
- window.labBell?.refresh();name=clean(s.name,12);muted=new Set(window.labBell?.muted()||[]);id=rand();dlg.showModal();historyChat();window.labBell?.refresh();document.body.style.overflow="hidden";dlg.scrollTop=0;connect()
+ window.labBell?.refresh();name=clean(s.name,12);muted=new Set(window.labBell?.muted()||[]);id=window.labPlazaId?.()||rand();dlg.showModal();historyChat();window.labBell?.refresh();document.body.style.overflow="hidden";dlg.scrollTop=0;connect()
 }
 $('partyOpen').onclick=show;$('partyClose').onclick=()=>dlg.close();$('pRetry').onclick=connect;
 dlg.addEventListener('cancel',e=>{if(frame){e.preventDefault();$('pBack').click()}});
