@@ -283,8 +283,13 @@ function say(id,text,ms=5200){bubbles.set(id,{text,until:performance.now()+ms})}
 /* ---------- 온라인 (같이 놀기와 같은 광장 채널) ---------- */
 let db=null,ch=null,online=false,retry=0,retryT=0,mvT=0,trackT=0,lastMv=0,lastSay=0,away=false;
 const clocks=new Map(),seenKeys=new Set();
+let gamers=[];
 function status(){
- const n=chars.size;$('plazaN').textContent=online?`광장에 ${n}명`:(db?'광장에 연결 중…':'혼자 있는 광장')
+ const n=chars.size;$('plazaN').textContent=online?`광장에 ${n}명`+(gamers.length?` · 게임 중 ${gamers.length}명`:''):(db?'광장에 연결 중…':'혼자 있는 광장');
+ let box=$('plazaGame');
+ if(!box){box=document.createElement('div');box.id='plazaGame';box.setAttribute('aria-label','게임 하는 중인 친구');$('plazaSub').after(box)}
+ box.textContent='';box.hidden=!online||!gamers.length;
+ for(const g of gamers){const s=document.createElement('span');const b=document.createElement('b');b.textContent=g.name;s.append(b,' '+g.game+' 하는 중');box.append(s)}
 }
 async function send(event,payload){try{return online&&await ch.send({type:'broadcast',event,payload})==='ok'}catch{return false}}
 function track(){clearTimeout(trackT);trackT=setTimeout(()=>{if(online&&me&&!away)ch.track({id:me.id,name:me.name,busy:false,listing:null,av:me.av,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}).catch(()=>{})},400)}
@@ -295,10 +300,11 @@ function moveOut(){
 function hash(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h}
 function people(){return ch?Object.values(ch.presenceState()).map(a=>a[a.length-1]).filter(p=>p&&valid(p.id)&&clean(p.name,12)):[]}
 function sync(){
- const seen=new Set([me.id]);
+ const seen=new Set([me.id]),gs=new Map();
  for(const p of people()){
   if(p.id===me.id||seen.has(p.id))continue;
   const name=clean(p.name,12);if(name===me.name)continue;
+  if(typeof p.game==='string'&&clean(p.game,14)){gs.set(name,clean(p.game,14));continue}
   const h=hash(p.id),av=ORDER.includes(p.av)?p.av:(chars.get(p.id)?.av||ORDER[h%ORDER.length]),x=num(p.x)??(.1+(h%80)/100),y=num(p.y)??(.5+(h>>8)%45/100);
   seen.add(p.id);
   let c=chars.get(p.id);
@@ -306,6 +312,8 @@ function sync(){
   c.name=name;c.av=av;c.busy=!!p.busy;if(!c.moving&&p.x!=null){c.tx=x;c.ty=y}
  }
  for(const id of [...chars.keys()])if(!seen.has(id)){chars.delete(id);bubbles.delete(id)}
+ for(const c of chars.values())gs.delete(c.name);
+ gamers=[...gs].map(([name,game])=>({name,game}));
  setNpcs();status()
 }
 function heard(p){
@@ -316,9 +324,10 @@ function heard(p){
  const name=clean(u.name,12),mine=p.id===me.id||name===me.name;
  if(!mine&&Date.now()-(clocks.get(p.id)||0)<650)return;clocks.set(p.id,Date.now());
  if(key)seenKeys.add(p.id+key);
- const m={id:p.id,name,body,mine,key,at:Date.now()};
+ const game=typeof u.game==='string'?clean(u.game,14):'';
+ const m={id:p.id,name,body,mine,key,game,at:Date.now()};
  if(!mine&&muted.has(p.id))return;
- try{window.labBell?.add({id:m.id,name,body,mine,key},!mine&&!inView)}catch{}
+ try{window.labBell?.add({id:m.id,name,body,mine,key,game},!mine&&!inView)}catch{}
  logAdd(m);if(chars.has(p.id))say(p.id,body)
 }
 function invited(p){
@@ -361,7 +370,7 @@ function logAdd(m){
  const t=document.createElement('small');t.textContent=new Date(m.at||Date.now()).toTimeString().slice(0,5);
  const body=m.invite?document.createElement('button'):document.createElement('span');body.textContent=m.body;
  if(m.invite){body.type='button';body.className='inv';body.onclick=()=>$('partyOpen')?.click()}
- p.dataset.id=m.id;p.append(b,body,t);
+ p.dataset.id=m.id;p.append(b);if(m.game&&!m.mine){const g=document.createElement('i');g.className='where';g.textContent=m.game+'에서';p.append(g)}p.append(body,t);
  const stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<30;
  logEl.append(p);while(logEl.children.length>80)logEl.firstChild.remove();
  if(stick||m.mine)logEl.scrollTop=logEl.scrollHeight
@@ -369,7 +378,7 @@ function logAdd(m){
 function logHistory(){
  logEl.textContent='';seenKeys.clear();
  let list=[];try{list=window.labBell?.list?.()||[]}catch{}
- for(const m of list.slice(-60)){if(!m||typeof m.body!=='string'||muted.has(m.id))continue;if(m.key)seenKeys.add(m.id+m.key);logAdd({id:m.id,name:clean(m.name,12),body:clean(m.body,70),mine:!!m.mine,at:m.at})}
+ for(const m of list.slice(-60)){if(!m||typeof m.body!=='string'||muted.has(m.id))continue;if(m.key)seenKeys.add(m.id+m.key);logAdd({id:m.id,name:clean(m.name,12),body:clean(m.body,70),mine:!!m.mine,game:typeof m.game==='string'?clean(m.game,14):'',at:m.at})}
  logEl.scrollTop=logEl.scrollHeight
 }
 function withBell(n){
