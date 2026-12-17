@@ -284,9 +284,14 @@ function say(id,text,ms=5200){bubbles.set(id,{text,until:performance.now()+ms})}
 /* ---------- 온라인 (같이 놀기와 같은 광장 채널) ---------- */
 let db=null,ch=null,online=false,retry=0,retryT=0,mvT=0,trackT=0,lastMv=0,lastSay=0,away=false;
 const clocks=new Map(),seenKeys=new Set();
-let gamers=[];
+let gamers=[],lastOnline=0;
 function status(){
- const n=[...chars.values()].filter(c=>!c.game).length;$('plazaN').textContent=online?`광장에 ${n}명`+(gamers.length?` · 게임 중 ${gamers.length}명`:''):(db?'광장에 연결 중…':'혼자 있는 광장');
+ const n=[...chars.values()].filter(c=>!c.game).length;
+ if(online)lastOnline=Date.now();
+ /* 잠깐 끊겼다 다시 붙는 동안엔 글자를 바꾸지 않는다 (깜빡임 방지) */
+ if(!online&&Date.now()-lastOnline<6000){clearTimeout(status.t);status.t=setTimeout(status,6100);return}
+ const txt=online?`광장에 ${n}명`+(gamers.length?` · 게임 중 ${gamers.length}명`:''):(db?'광장에 연결 중…':'혼자 있는 광장');
+ if($('plazaN').textContent!==txt)$('plazaN').textContent=txt;
  let box=$('plazaGame');
  if(!box){box=document.createElement('div');box.id='plazaGame';box.setAttribute('aria-label','게임 하는 중인 친구');$('plazaSub').after(box)}
  box.textContent='';box.hidden=true;
@@ -312,7 +317,13 @@ function sync(){
   if(!c){c=newChar(p.id,name,av,x,y);chars.set(p.id,c)}
   c.name=name;c.av=av;c.busy=!!p.busy;c.game=game;if(!c.moving&&p.x!=null){c.tx=x;c.ty=y}
  }
- for(const id of [...chars.keys()])if(!seen.has(id)){chars.delete(id);bubbles.delete(id)}
+ const now=Date.now();
+ for(const [id,c] of [...chars]){
+  if(seen.has(id)){c.goneAt=0;continue}
+  if(!c.goneAt){c.goneAt=now;setTimeout(()=>{if(ch)sync()},4100);seen.add(id);if(c.game)gs.set(c.name,c.game);continue}
+  if(now-c.goneAt<4000){seen.add(id);if(c.game)gs.set(c.name,c.game);continue}
+  chars.delete(id);bubbles.delete(id)
+ }
  gamers=[...gs].map(([name,game])=>({name,game}));
  setNpcs();status()
 }
