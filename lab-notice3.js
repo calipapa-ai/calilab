@@ -37,8 +37,9 @@
  function track(){
   if(!inGame||!ch||!watch||!acct)return;
   const g=gameName(),key=acct+'|'+g;if(key===tracked)return;tracked=key;
-  let av=null;try{av=localStorage.getItem('calilab:avatar:'+acct)}catch{}
-  ch.track({id:me,name:acct.slice(0,12),busy:true,listing:null,game:g,av}).catch(()=>{tracked=''})
+  let av=null,pos={};try{av=localStorage.getItem('calilab:avatar:'+acct);pos=JSON.parse(localStorage.getItem('calilab:plazapos:'+acct))||{}}catch{}
+  const xy=v=>typeof v==='number'&&v>=0&&v<=1?v:undefined;
+  ch.track({id:me,name:acct.slice(0,12),busy:true,listing:null,game:g,av,x:xy(pos.x),y:xy(pos.y)}).catch(()=>{tracked=''})
  }
  function hint(t){el('hint').textContent=t;clearTimeout(hint.t);hint.t=setTimeout(()=>el('hint').textContent='',3000)}
  function who(id){if(!ch)return null;const u=Object.values(ch.presenceState()).flat().find(p=>p.id===id);return u}

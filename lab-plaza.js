@@ -240,17 +240,18 @@ function frame(now){
  /* 2) 말풍선: 이름표와 다른 말풍선을 피해서 위로 */
  o.font=`${Math.round(12*dpr)}px Quack,Jua,sans-serif`;
  for(const {c,hx,top,tag} of later){
-  const b=bubbles.get(c.id);if(!b)continue;
-  if(performance.now()>b.until){bubbles.delete(c.id);continue}
+  let b=bubbles.get(c.id);if(b&&performance.now()>b.until){bubbles.delete(c.id);b=null}
+  if(!b&&c.game)b={text:c.game+' 하는 중',game:true};
+  if(!b)continue;
   const lines=wrap(o,b.text,130*dpr),lh=15*dpr,bw=Math.max(...lines.map(l=>o.measureText(l).width))+14*dpr,bh=lines.length*lh+9*dpr;
   let bx=Math.min(ov.width-bw-3*dpr,Math.max(3*dpr,hx-bw/2)),by=top-(tag?19:4)*dpr-bh;
   for(let n=0;n<6&&[...boxes,...tags].some(t=>hitR({x:bx,y:by,w:bw,h:bh+5*dpr},t));n++)by-=lh;
   by=Math.max(2*dpr,by);boxes.push({x:bx,y:by,w:bw,h:bh+5*dpr});
   const tailTop=by+bh;
   o.fillStyle='#2b1838';rr(o,bx-1.5*dpr,by-1.5*dpr,bw+3*dpr,bh+3*dpr,7*dpr);o.fill();
-  o.fillStyle='#fffaf0';rr(o,bx,by,bw,bh,6*dpr);o.fill();
+  o.fillStyle=b.game?'#e6dcff':'#fffaf0';rr(o,bx,by,bw,bh,6*dpr);o.fill();
   o.beginPath();o.moveTo(hx-4*dpr,tailTop);o.lineTo(hx,tailTop+5*dpr);o.lineTo(hx+4*dpr,tailTop);o.fill();
-  o.fillStyle='#2b1838';lines.forEach((l,i)=>o.fillText(l,bx+bw/2,by+4.5*dpr+lh*(i+.5)))
+  o.fillStyle=b.game?'#4a3480':'#2b1838';lines.forEach((l,i)=>o.fillText(l,bx+bw/2,by+4.5*dpr+lh*(i+.5)))
  }
  schedule()
 }
@@ -285,15 +286,15 @@ let db=null,ch=null,online=false,retry=0,retryT=0,mvT=0,trackT=0,lastMv=0,lastSa
 const clocks=new Map(),seenKeys=new Set();
 let gamers=[];
 function status(){
- const n=chars.size;$('plazaN').textContent=online?`광장에 ${n}명`+(gamers.length?` · 게임 중 ${gamers.length}명`:''):(db?'광장에 연결 중…':'혼자 있는 광장');
+ const n=[...chars.values()].filter(c=>!c.game).length;$('plazaN').textContent=online?`광장에 ${n}명`+(gamers.length?` · 게임 중 ${gamers.length}명`:''):(db?'광장에 연결 중…':'혼자 있는 광장');
  let box=$('plazaGame');
  if(!box){box=document.createElement('div');box.id='plazaGame';box.setAttribute('aria-label','게임 하는 중인 친구');$('plazaSub').after(box)}
- box.textContent='';box.hidden=!online||!gamers.length;
- for(const g of gamers){const s=document.createElement('span');const b=document.createElement('b');b.textContent=g.name;s.append(b,' '+g.game+' 하는 중');box.append(s)}
+ box.textContent='';box.hidden=true;
 }
 async function send(event,payload){try{return online&&await ch.send({type:'broadcast',event,payload})==='ok'}catch{return false}}
 function track(){clearTimeout(trackT);trackT=setTimeout(()=>{if(online&&me&&!away)ch.track({id:me.id,name:me.name,busy:false,listing:null,av:me.av,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}).catch(()=>{})},400)}
 function moveOut(){
+ lput('calilab:plazapos:'+me.name,JSON.stringify({x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)}));
  const now=Date.now(),go=()=>{lastMv=Date.now();send('mv',{id:me.id,x:+me.tx.toFixed(3),y:+me.ty.toFixed(3)});track()};
  clearTimeout(mvT);if(now-lastMv>220)go();else mvT=setTimeout(go,220)
 }
@@ -304,15 +305,14 @@ function sync(){
  for(const p of people()){
   if(p.id===me.id||seen.has(p.id))continue;
   const name=clean(p.name,12);if(name===me.name)continue;
-  if(typeof p.game==='string'&&clean(p.game,14)){gs.set(name,clean(p.game,14));continue}
+  const game=typeof p.game==='string'?clean(p.game,14):'';if(game)gs.set(name,game);
   const h=hash(p.id),av=ORDER.includes(p.av)?p.av:(chars.get(p.id)?.av||ORDER[h%ORDER.length]),x=num(p.x)??(.1+(h%80)/100),y=num(p.y)??(.5+(h>>8)%45/100);
   seen.add(p.id);
   let c=chars.get(p.id);
   if(!c){c=newChar(p.id,name,av,x,y);chars.set(p.id,c)}
-  c.name=name;c.av=av;c.busy=!!p.busy;if(!c.moving&&p.x!=null){c.tx=x;c.ty=y}
+  c.name=name;c.av=av;c.busy=!!p.busy;c.game=game;if(!c.moving&&p.x!=null){c.tx=x;c.ty=y}
  }
  for(const id of [...chars.keys()])if(!seen.has(id)){chars.delete(id);bubbles.delete(id)}
- for(const c of chars.values())gs.delete(c.name);
  gamers=[...gs].map(([name,game])=>({name,game}));
  setNpcs();status()
 }
@@ -453,7 +453,9 @@ function start(){
  if(me&&me.name===name&&shown)return;
  if(me&&me.name!==name)disconnect();
  const saved=lget('calilab:avatar:'+name),av=ORDER.includes(saved)?saved:null;
- me=newChar(rand(),name,av||'coco',.5,.86,true);chars.clear();chars.set(me.id,me);npcs=[];
+ let sp={};try{sp=JSON.parse(lget('calilab:plazapos:'+name))||{}}catch{}
+ const sx=num(sp.x)??.5,sy=num(sp.y)??.86;
+ me=newChar(rand(),name,av||'coco',sx,sy,true);chars.clear();chars.set(me.id,me);npcs=[];
  root.hidden=false;shown=true;window.labPlazaOn=true;layout(true);paintMine();withBell(0);setNpcs();status();schedule();connect();
  if(!av)setTimeout(()=>openPicker(true),400)
 }
