@@ -510,8 +510,16 @@ function fresh(){ return { name:"", gold:150, stam:MAX_STAM, stamT:0, slots:3, e
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e){ S = null; }
 if (!S || !Array.isArray(S.cats)) S = fresh();
+function syncPost(){
+ const d=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(!d?.ctPost||JSON.stringify(d.ctPost)===JSON.stringify(S.ctPost))return;
+ S.ctPost=d.ctPost;S.cats=d.cats;S.dex=d.dex;
+ if(view==='home')buildHomeActors();updateHud()
+}
+addEventListener('storage',e=>{if(e.key===KEY)syncPost()});
+addEventListener('pageshow',()=>syncPost());
 let saveT = 0;
-function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }, 400); }
+function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ try{ syncPost(); S.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }, 400); }
 
 /* 앱을 꺼둔 동안 시간 흐르기 (최대 6시간, 떠나지는 않게) */
 (function offline(){

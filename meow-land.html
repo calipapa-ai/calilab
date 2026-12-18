@@ -12291,9 +12291,19 @@ saveSoon = function(){
   saveTimer = setTimeout(()=>{ SV.first = 0; try{ saveNow(); }catch(e){} }, wait);
 };
 
+function syncTownBerry(){
+ if(!SV.loaded||!G.name)return;
+ const d=JSON.parse(localStorage.getItem('meowland:'+G.name)||'null');
+ if(!d?.ctPost||JSON.stringify(d.ctPost)===JSON.stringify(G.ctPost))return;
+ G.ctPost=d.ctPost;G.berry=d.berry;updateHUD()
+}
+addEventListener('storage',e=>{if(e.key==='meowland:'+G.name){syncTownBerry();saveSoon()}});
+addEventListener('pageshow',syncTownBerry);
 const _snap58 = snapshot;
 snapshot = function(){
+  syncTownBerry();
   const o = _snap58.apply(this, arguments);
+  if(G.ctPost)o.ctPost=G.ctPost;
   o.savedAt    = Date.now();
   o.houseAt    = G.houseAt || null;
   o.craftAt    = G.craftAt || null;
@@ -12303,7 +12313,7 @@ snapshot = function(){
 };
 const _apply58 = applySnapshot;
 applySnapshot = function(d){
-  _apply58.apply(this, arguments);
+  _apply58.apply(this, arguments);G.ctPost=d?.ctPost;
   const ok = v => (v && typeof v.x === 'number' && typeof v.z === 'number') ? {x:v.x, z:v.z} : null;
   G.houseAt     = ok(d && d.houseAt);
   G.craftAt     = ok(d && d.craftAt);

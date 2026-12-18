@@ -1,0 +1,82 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캘리랩 · 마을 우체국</title><style>
+*{box-sizing:border-box}body{background:#edf6ef;color:#193a45;font:16px/1.6 system-ui;margin:0;padding:24px}main{max-width:440px;margin:auto;padding:24px;background:#fffefa;border-radius:26px;box-shadow:0 8px 30px #28584310}small{color:#00837a;font-weight:700;letter-spacing:2px}h1{font-size:23px;margin:4px 0 12px}article{border-top:1px solid #dce7e6;padding:16px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}b{width:100%}button,input{font:inherit;border:0;border-radius:14px;padding:10px 13px}input{width:108px;background:#eff3f4}button{background:#14685f;color:white;font-weight:700}p{color:#41636a}button:disabled{opacity:.5}</style>
+<main><small>CALI LAB</small><h1>마을 우체국</h1><p id="note">캘리타운과 연결 중…</p><section id="list"></section></main>
+<script>
+const breed=["피닉스 캣", "문라이트 스타 캣", "큐피드 캣", "리프윙 캣", "드래곤윙 캣", "블랙배트 캣", "엔젤주니어 캣", "포레스트윙 캣", "다크심블 캣", "스톰윙 캣", "페가수스 캣", "브라운리프 캣", "스카이윙 캣", "섀도 위습 캣", "크라운 엔젤 캣", "플레임하트 캣", "나이트배트 캣", "실버나이트 캣", "퍼플배트 캣", "루비골드 캣", "칼리코 엔젤 캣", "블랙크라운 캣", "그레이프 크라운 캣", "문라잇 다크 캣", "칼리코 기사 캣", "위치 캣", "스노우퍼프 캣", "레드케이프 캣", "실버태비 캣", "칼리코 히어로 캣", "리틀위치 캣", "티아라 캣", "소드 태비 캣", "차콜 캣", "칼리코 프린스 캣", "다크로드 캣", "진저 캣", "메카 캣", "아이스봇 캣", "칼리코 캣", "대시 캣", "브라운태비 캣", "그레이태비 캣", "고스트 캣", "고등어태비 캣", "라벤더 캣", "선샤인 캣", "미드나잇 캣", "스모키젬 캣", "프로스트드레이크 캣", "썬더볼트 캣", "섀도미스트 캣", "세라핌골드 캣", "블라썸디어 캣", "인페르노플레어 캣", "아쿠아미라주 캣", "윈드스피릿 캣", "스톤가고일 캣", "갤럭시드림 캣", "어텀리프 캣", "아메시스트 캣", "모스가고일 캣", "스타라이트 캣", "메이플디어 캣", "프리즘크리스탈 캣"],cove='catcove:v3';
+const originTown='https://calitown.art',wallet='calilab:wallet',known={'catsville-gold':'캣츠빌 10000골드','antopia-seed':'앵토피아 씨앗 10000개','radoku-hint':'라도쿠 예언 10개','quack-feather':'코코 깃털 100개'};
+const read=k=>JSON.parse(localStorage.getItem(k)||'null'),put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const note=document.getElementById('note'),list=document.getElementById('list');
+const send=d=>opener?.postMessage(d,originTown),msg=t=>note.textContent=t;
+const island=()=>{const n=localStorage.getItem('meowland:last');return n&&n!=='last'&&n!=='kind'?'meowland:'+n:null}
+const account=()=>read(wallet)||{p:0,c:[],d:{},h:[]};
+function target(g){
+ if(g==='meow-food'){const k=island();if(!k||!Number.isSafeInteger(read(k)?.berry))throw Error('먀우랜드에서 섬을 먼저 저장해 줘');return k}
+ if(g==='cats-cat'){const s=read(cove);if(!Array.isArray(s?.cats)||!s.name)throw Error('캣츠빌에서 이름을 먼저 정해 줘');if(s.cats.length>=12)throw Error('캣츠빌 둥지가 가득 찼어 (12마리)');return cove}
+ return wallet
+}
+function receipt(d){return d.ctPost||(d.ctPost={sent:{},received:{}})}
+function commit(k,d){if(k===cove)d.last=Date.now();else if(k!==wallet)d.savedAt=Date.now();put(k,d)}
+let current='',player='',dest='';
+function row(label,max,work,amount=true){
+ const r=document.createElement('article'),b=document.createElement('b'),n=document.createElement('input'),a=document.createElement('button');
+ b.textContent=label;n.type='number';n.min=1;n.max=Math.min(max,100000);n.value=1;a.textContent='가방에 담기';
+ r.append(b);if(amount)r.append(n);r.append(a);list.append(r);
+ a.onclick=()=>{try{if(!n.checkValidity()||!Number.isSafeInteger(+n.value)||+n.value<1)return msg('가진 수량만큼만 골라 줘');work(+n.value)}catch(e){msg(e.message)}}
+}
+function show(filter){
+ msg('보관할 물건을 골라 줘. 판매할 수량은 원래 게임에서 빠져. 게임을 저장하고 닫은 뒤 진행해 줘.');
+ const k=island(),w=account(),m=k&&read(k);
+ for(const key of [wallet,k,cove].filter(Boolean)){
+ const x=read(key)?.ctPost?.sent?.[player];if(x){current=key;send({kind:'offer',...x});return}
+ }
+ function offer(key,item,remove){
+ const d=read(key);if(!d||receipt(d).sent[player])throw Error('가방을 다시 열어 줘');
+ remove(d);const x={item,token:crypto.randomUUID()};receipt(d).sent[player]=x;commit(key,d);current=key;list.replaceChildren();msg('가방으로 옮기는 중…');send({kind:'offer',...x})
+ }
+ if(filter!=='coupon'){
+ const s=read(cove);
+ const sellable=(d,c)=>c&&breed[c.cid]&&!c.partner&&!c.trip&&!(d.tut<3&&c.did===d.tutDid);
+ for(const c of (s?.cats||[]).filter(c=>sellable(s,c))){
+ const label=(c.name||breed[c.cid])+' · '+c.stage+'단계';
+ row('캣츠빌 · '+label,1,()=>{
+ const d=read(cove),u=d.cats.find(v=>v.did===c.did);
+ if(!sellable(d,u))throw Error('지금은 데려올 수 없어');
+ const {cid,name,stage,evo,hp,atk,def,dia}=u;
+ offer(cove,{k:'game',g:'cats-cat',n:1,label,cat:{cid,name,stage,evo,hp,atk,def,dia:!!dia}},v=>{v.cats=v.cats.filter(o=>o.did!==c.did)})
+ },false)}
+ if(m?.berry>0)row('먀우랜드 · '+k.slice(9)+' 열매 '+m.berry+'개',m.berry,n=>offer(k,{k:'game',g:'meow-food',n},d=>{if(!(d.berry>=n))throw Error('열매가 부족해');d.berry-=n}));
+ if(w.p>0)row('캘리랩 포인트 '+w.p,w.p,n=>offer(wallet,{k:'game',g:'lab-point',n},d=>{if(!(d.p>=n))throw Error('포인트가 부족해');d.p-=n}))
+ }
+ if(filter!=='game')for(const [i,c] of (w.c||[]).entries())if(!c.used&&known[c.id])row(known[c.id],1,()=>offer(wallet,{k:'coupon',id:c.id,g:c.g,label:known[c.id]},d=>{if(JSON.stringify(d.c[i])!==JSON.stringify(c))throw Error('쿠폰을 다시 확인해 줘');d.c.splice(i,1)}),false);
+ if(!list.children.length)msg('이 브라우저에 판매할 물건이 없어. 캘리랩 게임을 저장한 뒤 다시 와 줘.')
+}
+addEventListener('message',e=>{
+ if(e.origin!==originTown||!opener||e.source!==opener)return;
+ const a=e.data;
+ try{
+ if(a.kind==='list'){player=a.player;show(a.filter)}
+ if(a.kind==='accepted'){const d=read(current);if(!d||player!==a.player||receipt(d).sent[player]?.token!==a.token)return;delete receipt(d).sent[player];put(current,d);send({kind:'done'})}
+ if(a.kind==='check'){dest=target(a.g);msg('가게에 주문을 확인하고 있어…');send({kind:'canReceive'})}
+ if(a.kind==='deliver'){
+ const it=a.item,k=dest||target(it.g),d=k===wallet?account():read(k),n=+it.n;
+ if(!receipt(d).received[a.token]){
+ if(it.k==='coupon'&&known[it.id]){d.c=d.c||[];d.c.push({id:it.id,g:it.g,label:known[it.id],bought:Date.now(),used:null})}
+ else if(!Number.isSafeInteger(n)||n<1||n>100000)throw Error('수량을 확인해 줘');
+ else if(it.g==='cats-cat'&&k===cove){
+ const c=it.cat;if(!Number.isInteger(c?.cid)||!breed[c.cid]||d.cats.length>=12||n!==1)throw Error('고양이 정보 또는 빈자리를 확인해 줘');
+ const limit=(v,lo,hi)=>Math.min(hi,Math.max(lo,Number(v)||lo));
+ const pet={did:'c'+crypto.randomUUID().replaceAll('-',''),cid:c.cid,name:String(c.name||breed[c.cid]).replace(/[<>&"']/g,'').slice(0,12),stage:Math.floor(limit(c.stage,1,3)),evo:limit(c.evo,0,100000),hp:limit(c.hp,1,100000),atk:limit(c.atk,1,100000),def:limit(c.def,1,100000),dia:!!c.dia,food:80,mood:80,clean:100,fatigue:0,weak:0,sleep:false,trip:null,partner:false};
+ d.cats.push(pet);d.dex=d.dex||{};d.dex[pet.cid]=Math.max(d.dex[pet.cid]||0,pet.stage)
+ }
+ else if(it.g==='meow-food'&&k!==wallet&&k!==cove)d.berry+=n;
+ else if(it.g==='lab-point'&&k===wallet)d.p=(d.p||0)+n;
+ else throw Error('받을 수 없는 물건이야');
+ receipt(d).received[a.token]=true;commit(k,d)
+ }
+ send({kind:'done'})
+ }
+ }catch(err){msg(err.message);send({error:err.message})}
+});
+if(opener)send({kind:'ready'});else msg('캘리타운의 가방이나 가게에서 열어 줘.')
+</script></html>
