@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #fly #down{width:68px;height:68px;background:var(--cream);font-size:14px}
 #fly #down svg{width:26px;height:22px}
 #fly button.on{transform:translateY(4px);box-shadow:0 1px 0 #3a2c6380}
-#tip{position:fixed;left:50%;top:calc(var(--st) + 122px);transform:translateX(-50%);width:max-content;max-width:min(300px,calc(100vw - 130px));padding:9px 16px;border-radius:14px;background:#3a2c63e0;color:#fff;font-size:17px;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;word-break:keep-all}
+#tip{position:fixed;left:50%;top:calc(var(--st) + 170px);transform:translateX(-50%);width:max-content;max-width:min(300px,calc(100vw - 130px));padding:9px 16px;border-radius:14px;background:#3a2c63e0;color:#fff;font-size:17px;line-height:1.35;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;word-break:keep-all}
 #tip.on{opacity:1}
 #ask{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(var(--sb) + 24px)}
 #box{width:min(400px,100%);background:var(--cream);border:4px solid var(--line);border-radius:24px;padding:20px 20px 22px;box-shadow:0 8px 0 #3a2c6355}
@@ -46,6 +46,18 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .pill{display:flex;align-items:center;gap:6px;min-height:38px;padding:3px 13px 3px 6px;border:3px solid var(--line);border-radius:13px;background:var(--cream);font-size:18px;font-variant-numeric:tabular-nums}
 .pill svg{width:25px;height:25px;flex:none}
 #shopB{position:fixed;left:50%;bottom:calc(var(--sb) + 26px);transform:translateX(-50%);width:92px;height:80px;padding:0;border:3px solid var(--line);border-radius:20px;background:#ff9ec4;box-shadow:0 5px 0 #3a2c6380;font-size:18px;line-height:1}
+#palB{position:fixed;left:12px;top:calc(var(--st) + 114px);min-height:44px;display:flex;align-items:center;gap:6px;padding:4px 13px 4px 7px;border:3px solid var(--line);border-radius:14px;background:var(--mint);font-size:17px}
+#palB svg{width:28px;height:26px}
+#homeB{position:fixed;left:50%;bottom:calc(var(--sb) + 26px);transform:translateX(-50%);width:104px;height:80px;padding:0;border:3px solid var(--line);border-radius:20px;background:var(--mint);box-shadow:0 5px 0 #3a2c6380;font-size:17px;line-height:1}
+#homeB svg{display:block;width:40px;height:36px;margin:0 auto 3px}
+#pal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#3a2c6355;padding:14px}
+#palF{width:min(400px,100%);max-height:100%;overflow-y:auto;background:var(--cream);border:4px solid var(--line);border-radius:24px;padding:18px}
+#palF h2{margin:0 0 10px;font-weight:400;font-size:27px}
+#palIn{width:100%;height:54px;border:3px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-size:21px;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
+#palErr{min-height:22px;margin:7px 2px;font-size:15px;color:#a3224a;word-break:keep-all}
+#palF .b{min-height:48px;padding:0 15px;border:3px solid var(--line);border-radius:14px;background:#fff;font-size:18px}
+#palF .y{flex:1;background:var(--gold);font-size:21px}#palGo{display:flex;gap:8px}
+#palOld{margin:14px 0 0}#palOld p{margin:0 0 7px;font-size:16px;color:var(--soft)}#palList{display:flex;flex-wrap:wrap;gap:8px}
 #shopB svg{display:block;width:42px;height:36px;margin:0 auto 3px}
 #shopB:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #3a2c6380}
 .bar{position:fixed;left:50%;bottom:calc(var(--sb) + 212px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 12px;border:3px solid var(--line);border-radius:18px;background:var(--cream);text-align:center;font-size:17px;box-shadow:0 5px 0 #3a2c6355}
@@ -64,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .gm,.gp{display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;color:#5a4c86}.gm svg{width:17px;height:17px}
 .gp{width:100%;margin-top:4px;min-height:38px;border:3px solid var(--line);border-radius:12px;background:var(--gold);color:var(--ink);font-size:19px}.gp svg{width:22px;height:22px}
 .good.poor .gp{background:#fff;color:#6f668c}.good.own{background:#d5f3e6}.good.own .gp{background:var(--mint)}
-@media (max-height:480px){.sh{max-height:100%}.bar{bottom:calc(var(--sb) + 14px)}#shopB{bottom:calc(var(--sb) + 14px)}#tip{top:calc(var(--st) + 14px)}#ask{align-items:center;justify-content:flex-end;padding-right:80px}#fly{flex-direction:row-reverse}#joy{bottom:calc(var(--sb) + 14px)}}
+@media (max-height:480px){.sh{max-height:100%}.bar{bottom:calc(var(--sb) + 14px)}#shopB,#homeB{bottom:calc(var(--sb) + 14px)}#tip{top:calc(var(--st) + 14px)}#ask{align-items:center;justify-content:flex-end;padding-right:80px}#fly{flex-direction:row-reverse}#joy{bottom:calc(var(--sb) + 14px)}}
 </style>
 </head>
 <body>
@@ -76,10 +88,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </div>
 <div id="stat" hidden><span class="pill" aria-label="돈"><i data-i="c"></i><b id="coinT" style="font-weight:400">0</b></span><span class="pill" aria-label="신비함"><i data-i="s"></i><b id="mystT" style="font-weight:400">0</b></span></div>
 <button id="shopB" hidden><svg viewBox="0 0 42 36" aria-hidden="true"><path d="M6 15h30v18H6z" fill="#fffaf0" stroke="#3a2c63" stroke-width="3" stroke-linejoin="round"/><path d="M5 3h32l3 11a5 5 0 0 1-9.500 0 5 5 0 0 1-9.500 0 5 5 0 0 1-9.500 0A5 5 0 0 1 2 14z" fill="#ffd566" stroke="#3a2c63" stroke-width="3" stroke-linejoin="round"/><path d="M12 33V23h8v10M25 22h7v5h-7z" fill="#a184f0" stroke="#3a2c63" stroke-width="2.500" stroke-linejoin="round"/></svg>상점</button>
+<button id="palB" hidden><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M2 17h17l-5 6-3.500 4L7 23z" fill="#a184c9" stroke="#3a2c63" stroke-width="2.200" stroke-linejoin="round"/><path d="M2 17c1-5 5-7 8.500-7s7.500 2 8.500 7z" fill="#fffaf0" stroke="#3a2c63" stroke-width="2.200" stroke-linejoin="round"/><path d="M15 6h9V2l7 6.500-7 6.500v-4h-4z" fill="#ffd566" stroke="#3a2c63" stroke-width="2.200" stroke-linejoin="round"/></svg>친구 섬</button>
+<button id="homeB" hidden><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M8 17h24v16H8z" fill="#fffaf0" stroke="#3a2c63" stroke-width="3" stroke-linejoin="round"/><path d="M3 18C5 8 12 3 20 3s15 5 17 15z" fill="#ff7f9f" stroke="#3a2c63" stroke-width="3" stroke-linejoin="round"/><path d="M16 33v-9h8v9" fill="#a184f0" stroke="#3a2c63" stroke-width="2.500"/></svg>내 섬으로</button>
 <div id="put" class="bar" hidden><span id="putT"></span><div><button id="putNo">그만두기</button><button id="putTurn">돌리기</button><button id="putOk" class="y">여기 놓기</button></div></div>
 <div id="pick" class="bar" hidden><span id="pickT"></span><div><button id="pickMove" class="y">옮기기</button><button id="pickDel"></button><button id="pickNo">닫기</button></div></div>
 <div id="tip" role="status"></div>
 <div id="shop" hidden><section class="sh" role="dialog" aria-label="상점"><header><h2>신비한 상점</h2><span class="pill"><i data-i="c"></i><b id="shopM" style="font-weight:400">0</b></span><button id="shopX" class="b">닫기</button></header><p id="shopSay" role="status"></p><div class="tabs" role="tablist"><button id="tabPet" role="tab">동물</button><button id="tabDeco" role="tab">꾸미기</button><button id="tabSky" role="tab">하늘</button><button id="tabMagic" role="tab">마법</button></div><div id="goods"></div></section></div>
+<div id="pal" hidden><form id="palF" autocomplete="off" role="dialog" aria-label="친구 섬 놀러 가기"><h2>친구 섬 놀러 가기</h2><input id="palIn" aria-label="친구 섬 이름" placeholder="친구 섬 이름" autocomplete="off" enterkeyhint="go"><p id="palErr" role="alert"></p><div id="palGo"><button type="button" id="palX" class="b">닫기</button><button class="b y">놀러 가기</button></div><div id="palOld"><p>전에 갔던 섬</p><div id="palList"></div></div></form></div>
 <div id="ask" hidden><form id="box" autocomplete="off">
 <h1 id="askT">매직 아일랜드</h1><p id="askP">하늘에 네 섬이 생겼어! 섬 이름을 지어 줘.</p>
 <div id="row"><input id="in" aria-label="섬 이름" placeholder="섬 이름" autocomplete="off" enterkeyhint="done"><button type="button" id="rnd">골라 줘</button></div>
@@ -93,12 +108,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 const $ = id => document.getElementById(id), T = THREE, V3 = T.Vector3, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 
-/* ===== 저장: 캘리랩 닉네임마다 따로, 이 기기 안에만 ===== */
-const who = (() => { try { return JSON.parse(localStorage.getItem('calilab:session'))?.name || 'guest'; } catch { return 'guest'; } })();
+/* ===== 저장: 캘리랩 닉네임마다 따로. 로그인했으면 서버에도 저장한다 ===== */
+const sess = (() => { try { return JSON.parse(localStorage.getItem('calilab:session')) || {}; } catch { return {}; } })(), who = sess.name || 'guest';
 const KEY = 'calilab:magic-island:v1:' + encodeURIComponent(who);
 let save = { v: 1, name: '' };
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') save = Object.assign(save, s); } catch {}
 if (typeof save.name !== 'string') save.name = '';
+let view = save; /* 지금 보이는 섬: 내 섬이거나 놀러 간 친구 섬 */
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch { return false; } };
 
 save.wide = clamp(Math.floor(save.wide) || 0, 0, 4); /* 섬을 넓힌 횟수 */
@@ -237,9 +253,9 @@ const signC = document.createElement('canvas'); signC.width = 512; signC.height 
 for (const s of [1, -1]) { const m = new T.Mesh(new T.PlaneGeometry(2.86, .86), new T.MeshLambertMaterial({ map: signT })); m.position.set(SIGN.x, signY + 1.32, SIGN.z + s * .08); if (s < 0) m.rotation.y = Math.PI; m.receiveShadow = false; scene.add(m); }
 function drawSign() {
   const g = signC.getContext('2d'); g.fillStyle = '#fff3dc'; g.fillRect(0, 0, 512, 154); g.strokeStyle = '#d9a9bd'; g.lineWidth = 8; g.strokeRect(12, 12, 488, 130);
-  let f = 84; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2c63'; const t = save.name || '?';
+  let f = 84; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2c63'; const t = view.name || '?';
   do g.font = f + 'px Jua, system-ui, sans-serif'; while (g.measureText(t).width > 450 && (f -= 4) > 20);
-  g.fillText(t, 256, 82); signT.needsUpdate = true; $('nameT').textContent = save.name;
+  g.fillText(t, 256, 82); signT.needsUpdate = true; $('nameT').textContent = view.name;
 }
 let glowM;
 /* 나와 카메라 사이를 가리는 나무는 점점이 비쳐 보이게 */
@@ -268,10 +284,10 @@ buildFall();
 /* 넓힌 땅에 돋는 풀과 꽃 */
 let wild;
 function sprinkle() {
-  if (wild) { scene.remove(wild); wild.geometry.dispose(); wild = null; } if (!save.wide) return;
+  if (wild) { scene.remove(wild); wild.geometry.dispose(); wild = null; } if (!view.wide) return;
   const b = new Bag(); let q = 77; const R = () => (q = (q * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 60 * save.wide; i++) {
-    const a = R() * TAU, r = 14.3 + R() * 2.5 * save.wide, x = Math.cos(a) * r, z = Math.sin(a) * r, px = x - POND.x, pz = z - POND.z, y = ground(x, z), c = ['#ff9ec4', '#fff6ea', '#c3aaff', '#ffd566'][i % 4];
+  for (let i = 0; i < 60 * view.wide; i++) {
+    const a = R() * TAU, r = 14.3 + R() * 2.5 * view.wide, x = Math.cos(a) * r, z = Math.sin(a) * r, px = x - POND.x, pz = z - POND.z, y = ground(x, z), c = ['#ff9ec4', '#fff6ea', '#c3aaff', '#ffd566'][i % 4];
     if (px * Math.cos(fallA) + pz * Math.sin(fallA) > 0 && Math.abs(pz * Math.cos(fallA) - px * Math.sin(fallA)) < 1.2) continue;
     if (i % 3) { for (let k = 0; k < 3; k++) b.add(new T.ConeGeometry(1, 1, 4), '#4fb585', x + (k - 1) * .11, y + .16, z + (k % 2) * .08, { s: [.055, .42 - (k % 2) * .1, .055], r: [0, 0, (1 - k) * .3], to: '#b8ea9a' }); }
     else { b.add(stick, '#4fb585', x, y + .16, z, { s: [.025, .36, .025] }); for (let k = 0; k < 5; k++) b.add(small, c, x + Math.cos(k * 1.257) * .1, y + .36, z + Math.sin(k * 1.257) * .1, { s: [.085, .05, .085] }); b.add(small, c === '#ffd566' ? '#fff6ea' : '#ffc23d', x, y + .39, z, { s: .06 }); }
@@ -441,17 +457,21 @@ addEventListener('blur', () => letGo()); addEventListener('contextmenu', e => e.
 let tipT; const tip = (t, ms = 2400) => { $('tip').textContent = t; $('tip').classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => $('tip').classList.remove('on'), ms); };
 const later = ms => new Promise(r => setTimeout(r, ms));
 function clean(s) { const t = s.normalize('NFC').replace(/\s+/g, ' ').trim(); if (!t) return [null, '이름을 적어 줘.']; if ([...t].length > 10) return [null, '이름은 10글자까지야.']; if (!/^[가-힣a-zA-Z0-9 ]+$/.test(t)) return [null, '한글, 영어, 숫자로만 지어 줘.']; return [t]; }
-function ask() { if (cast) return; const old = !!save.name; closePick(); letGo(); playing = false; $('askT').textContent = old ? '섬 이름 바꾸기' : '매직 아일랜드'; $('askP').textContent = old ? '새 이름을 적어 줘.' : '하늘에 네 섬이 생겼어! 섬 이름을 지어 줘.'; $('go').textContent = old ? '바꾸기' : '내 섬으로 가기'; $('no').hidden = !old; $('in').value = save.name; $('err').textContent = ''; $('ask').hidden = false; for (const k of ['name', 'joy', 'fly', 'stat', 'shopB']) $(k).hidden = true; }
-function enter() { $('ask').hidden = true; $('in').blur(); for (const k of ['name', 'joy', 'fly', 'stat', 'shopB']) $(k).hidden = false; playing = true; }
-const A = ['반짝', '구름', '무지개', '별빛', '솜사탕', '달님', '꿈꾸는', '마법'], B = ['섬', '나라', '정원', '언덕', '마을'];
+function ask() { if (cast || view !== save) return; const old = !!save.name; closePick(); letGo(); playing = false; $('askT').textContent = old ? '섬 이름 바꾸기' : '매직 아일랜드'; $('askP').textContent = old ? '새 이름을 적어 줘.' : '하늘에 네 섬이 생겼어! 섬 이름을 지어 줘.'; $('go').textContent = old ? '바꾸기' : '내 섬으로 가기'; $('no').hidden = !old; $('in').value = save.name; $('err').textContent = ''; $('ask').hidden = false; for (const k of ['name', 'joy', 'fly', 'stat', 'shopB', 'palB']) $(k).hidden = true; }
+function enter() { $('ask').hidden = true; $('in').blur(); for (const k of ['name', 'joy', 'fly', 'stat', 'shopB', 'palB']) $(k).hidden = false; playing = true; }
+const A = ['반짝반짝', '포근한', '말랑', '두근두근', '딸기', '민트', '비밀', '반짝', '구름', '무지개', '별빛', '솜사탕', '달님', '꿈꾸는', '마법'], B = ['섬', '왕국', '동산', '나라', '정원', '언덕', '마을'];
 $('rnd').onclick = () => { let n; do n = A[Math.random() * A.length | 0] + ' ' + B[Math.random() * B.length | 0]; while (n === $('in').value); $('in').value = n; $('err').textContent = ''; };
-$('no').onclick = enter; $('name').onclick = ask;
+let naming = false; $('no').onclick = () => { if (!naming) enter(); }; $('name').onclick = ask;
 $('box').onsubmit = async e => {
   e.preventDefault(); const [n, bad] = clean($('in').value); if (bad) { $('err').textContent = bad; return; }
-  const first = !save.name; save.name = n; const ok = store(); drawSign(); enter();
+  if (naming) return; naming = true; $('err').textContent = '이름을 확인하고 있어...';
+  const prev = save.name, first = !prev; await loaded; if ($('ask').hidden) { naming = false; return; } /* 서버에 내 섬이 있었다 */
+  save.name = n; const ok = change(), got = ready ? await push() : 'net'; naming = false;
+  if (got === 'taken') { save.name = prev; store(); $('err').textContent = '다른 친구가 먼저 쓴 이름이야. 다른 이름을 지어 줘.'; return; }
+  drawSign(); enter();
   if (!ok) return tip('이 기기에 저장이 안 돼. 나가면 이름이 사라져.', 5000);
   if (!first) return tip('섬 이름을 바꿨어!');
-  for (const s of ['왼쪽 동그라미를 밀면 걸어가.', '위로 버튼을 꾹 누르면 날아가!', '유니콘을 톡 누르면 쓰다듬어.', '돈이 모이면 상점에 가 봐!']) { tip(s, 3400); await later(3800); }
+  for (const s of ['왼쪽 동그라미를 밀면 걸어가.', '위로 버튼을 꾹 누르면 날아가!', '유니콘을 톡 누르면 쓰다듬어.', '돈이 모이면 상점에 가 봐!', '친구 섬 이름을 알면 놀러 갈 수 있어!']) { if (menu || view !== save || !playing) return; tip(s, 3400); await later(3800); }
 };
 
 /* ===== 상점: 동물과 꾸미기 =====
@@ -544,7 +564,8 @@ function moveSky(dt, t) {
   if (!airTo) return; airT += dt; const k = Math.min(1, dt * 3.2); for (const i of [...RAW, ...LIN]) air[i].lerp(airTo[i], k); for (const i of NUM) air[i] += (airTo[i] - air[i]) * k;
   if (airT > 2.6) { Object.assign(air, airTo); airTo = null; } paint();
 }
-function setSky(k) { save.sky = k; airTo = lookOf(k); airT = 0; store(); }
+function showSky(k) { airTo = lookOf(k); airT = 0; }
+function setSky(k) { save.sky = k; showSky(k); change(); }
 paint();
 
 /* ===== 마법: 섬 넓히기 ===== */
@@ -560,14 +581,18 @@ function moveCast(dt, t) {
 
 /* 저장된 것 살피기: 모르는 물건이나 이상한 숫자는 빼고 읽는다 */
 const MAXD = 40 + 10 * 4, room = () => 40 + 10 * save.wide, num = (v, d) => Number.isFinite(v) ? v : d;
-save.money = Math.max(0, num(save.money, 200)); save.at = num(save.at, Date.now());
-save.pets = Array.isArray(save.pets) ? [...new Set(save.pets)].filter(k => Object.hasOwn(PET, k)) : [];
-save.deco = Array.isArray(save.deco) ? save.deco.filter(d => d && Object.hasOwn(DECO, d.k) && [d.x, d.z, d.r].every(Number.isFinite)).slice(0, MAXD) : [];
+save.money = Math.max(0, num(save.money, 200)); save.at = num(save.at, Date.now()); save.rev = num(save.rev, 0);
+function tidy(v) {
+  v.wide = clamp(Math.floor(v.wide) || 0, 0, 4); v.pets = Array.isArray(v.pets) ? [...new Set(v.pets)].filter(k => Object.hasOwn(PET, k)) : [];
+  v.deco = Array.isArray(v.deco) ? v.deco.filter(d => d && Object.hasOwn(DECO, d.k) && [d.x, d.z, d.r].every(Number.isFinite)).slice(0, MAXD) : [];
+  v.skies = Array.isArray(v.skies) ? [...new Set(v.skies)].filter(k => k !== 'dusk' && Object.hasOwn(SKY, k)) : []; if (v.sky !== 'dusk' && !Object.hasOwn(SKY, v.sky)) v.sky = 'dusk'; v.name = String(v.name || ''); return v;
+}
+tidy(save);
 const myst = () => 10 + save.wide * 10 + save.skies.reduce((a, k) => a + SKY[k].m, 0) + save.pets.reduce((a, k) => a + PET[k].m, 0) + save.deco.reduce((a, d) => a + DECO[d.k].m, 0);
 function earn() { const now = Date.now(), s = clamp((now - save.at) / 1000, 0, 900), got = s * myst() * 2 / 60; save.money += got; save.at = now; return got; }
 let shown = -1; function hud() { const m = Math.floor(save.money), k = myst(); if (m === shown && $('mystT').textContent === String(k)) return; shown = m; $('coinT').textContent = m.toLocaleString(); $('mystT').textContent = k; $('shopM').textContent = m.toLocaleString(); if (!$('shop').hidden) prices(); }
-let beat = 0; setInterval(() => { earn(); hud(); if (++beat % 5 === 0 && save.name) store(); }, 1000);
-const quit = () => { if (save.name) { earn(); store(); } }; addEventListener('pagehide', quit); document.addEventListener('visibilitychange', () => { if (document.hidden) quit(); });
+let beat = 0; setInterval(() => { earn(); hud(); if (++beat % 5 === 0 && save.name) store(); if (beat % 60 === 0) push(); }, 1000);
+const quit = () => { if (save.name) { earn(); store(); push(true); } }; addEventListener('pagehide', quit); document.addEventListener('visibilitychange', () => { if (document.hidden) quit(); });
 
 /* 날아다니는 동물 */
 const pets = [];
@@ -596,6 +621,12 @@ function setDeco(d) {
   const hits = def.hit.map(h => ({ x: d.x + h[0] * c + h[1] * s, z: d.z - h[0] * s + h[1] * c, r: h[2], h: h[3] })); hits.push({ x: d.x, z: d.z, r: def.r, h: -99 }); solid.push(...hits); put.set(d, { m, hits }); renderer.shadowMap.needsUpdate = true;
 }
 function unsetDeco(d) { const o = put.get(d); if (!o) return; scene.remove(o.m); for (const h of o.hits) solid.splice(solid.indexOf(h), 1); put.delete(d); renderer.shadowMap.needsUpdate = true; }
+/* 섬 통째로 바꿔 보여 주기: 놀러 가기, 돌아오기, 다른 기기에서 놀던 섬 불러오기 */
+function showIsland(v) {
+  view = v; if (ghost) endPut(); closePick(); [...put.keys()].forEach(unsetDeco); for (const o of pets.splice(0)) { scene.remove(o.g); o.g.traverse(m => m.geometry && m.geometry.dispose()); }
+  if (wide !== v.wide) { wide = v.wide; buildLand(); buildFall(); } sprinkle(); v.deco.forEach(setDeco); v.pets.forEach(k => addPet(k)); showSky(v.sky); drawSign(); renderer.shadowMap.needsUpdate = true;
+}
+function toStart() { me.flying = false; me.v.set(0, 0, 0); me.face = Math.PI; me.p.set(.6, ground(.6, 5.5), 5.5); cam.at.copy(me.p); cam.yaw = 0; cam.pitch = .36; uni.g.position.set(-1.6, 0, -.6); uni.mode = 'rest'; uni.t = 2; }
 save.deco.forEach(setDeco); save.pets.forEach(k => addPet(k));
 
 /* 놓기: 내 앞에 미리 보이고, 걸어 다니며 자리를 고른다 */
@@ -613,22 +644,23 @@ function endPut() { scene.remove(ghost.m); ghost = null; ring.visible = false; $
 $('putOk').onclick = () => {
   if (!ghost) return; moveGhost(); if (ghost.why) return tip(ghost.why); const { k, old, m, r } = ghost, x = m.position.x, z = m.position.z;
   if (old) Object.assign(old, { x, z, r }); else { if (save.money < DECO[k].p) return tip('돈이 조금 모자라.'); if (save.deco.length >= room()) return tip('꾸미기는 ' + room() + '개까지야.' + (save.wide < 4 ? ' 섬을 넓히면 더 놓을 수 있어!' : '')); save.money -= DECO[k].p; }
-  const d = old || { k, x, z, r }; if (!old) save.deco.push(d); endPut(); setDeco(d); store(); hud(); puff(m.position, 12, '#fff0a0'); tip(old ? '옮겼어!' : `${DECO[k].n} 완성! 신비함 +${DECO[k].m}`);
+  const d = old || { k, x, z, r }; if (!old) save.deco.push(d); endPut(); setDeco(d); change(); hud(); puff(m.position, 12, '#fff0a0'); tip(old ? '옮겼어!' : `${DECO[k].n} 완성! 신비함 +${DECO[k].m}`);
 };
 $('putTurn').onclick = () => { if (ghost) ghost.turn += Math.PI / 4; };
 $('putNo').onclick = () => { if (!ghost) return; const o = ghost.old; endPut(); if (o) setDeco(o); };
 
 /* 놓은 물건을 톡 누르면 옮기거나 치우기 */
-function closePick() { picked = null; $('pick').hidden = true; if (!ghost) $('shopB').hidden = false; }
+function closePick() { picked = null; $('pick').hidden = true; if (!ghost && playing && view === save) $('shopB').hidden = false; }
 function tapMore() {
   let best = null, bd = 1e9, c = new V3();
   for (const o of pets) { c.copy(o.g.position); const big = o.k === 'whale' ? 2.2 : 1.5; if (o.k === 'pegasus') c.y += 1.4; const q = c.distanceTo(camera.position); if (ray.ray.distanceToPoint(c) < big && q < bd) { bd = q; best = { o, c: c.clone() }; } }
   if (best) { const { o } = best; if (best.c.distanceTo(me.p) > 13) return tip(o.d.n + ', 너무 멀어. 더 가까이 날아가 봐!'); o.love = 2.4; for (let i = 0; i < 7; i++) bit(best.c.x + (i - 3) * .3, best.c.y + .8 + (i % 2) * .4, best.c.z, '#ffffff', .5, (i - 3) * .2, 1.3, 0, 1.4, true); return tip(o.d.n + ', 기분 최고!'); }
+  if (view !== save) return; /* 친구 섬 물건은 못 건드린다 */
   let hit = null; for (const [d] of put) { const f = DECO[d.k]; c.set(d.x, ground(d.x, d.z) + f.h * .5, d.z); const q = c.distanceTo(camera.position); if (ray.ray.distanceToPoint(c) < Math.max(.8, Math.min(f.r, f.h * .6)) && c.distanceTo(me.p) < 11 && q < bd) { bd = q; hit = d; } }
   if (!hit) return closePick(); picked = hit; $('pickT').textContent = DECO[hit.k].n; $('pickDel').textContent = `치우고 ${DECO[hit.k].p} 돌려받기`; $('pick').hidden = false; $('shopB').hidden = true;
 }
 $('pickMove').onclick = () => { const d = picked; if (d) startPut(d.k, d); };
-$('pickDel').onclick = () => { const d = picked; if (!d) return; unsetDeco(d); save.deco.splice(save.deco.indexOf(d), 1); save.money += DECO[d.k].p; store(); hud(); closePick(); tip('치웠어. 돈을 돌려받았어.'); };
+$('pickDel').onclick = () => { const d = picked; if (!d) return; unsetDeco(d); save.deco.splice(save.deco.indexOf(d), 1); save.money += DECO[d.k].p; change(); hud(); closePick(); tip('치웠어. 돈을 돌려받았어.'); };
 $('pickNo').onclick = closePick;
 
 /* 상점 화면: 그림은 진짜 모양을 작게 찍어서 쓴다 */
@@ -671,14 +703,70 @@ function buy(k) {
   if (tab === 'magic' && own) return say('섬이 제일 커졌어!');
   if (save.money < d.p) return say(`${d.n}: 돈이 ${Math.ceil(d.p - save.money)} 더 모이면 살 수 있어.`);
   if (tab === 'sky') { save.money -= d.p; save.skies.push(k); setSky(k); hud(); closeShop(); return tip(`${d.n} 하늘이 됐어! 신비함 +${d.m}`, 3000); }
-  if (tab === 'magic') { save.money -= d.p; save.wide++; store(); hud(); return startCast(); }
+  if (tab === 'magic') { save.money -= d.p; save.wide++; change(); hud(); return startCast(); }
   if (!pet) return save.deco.length >= room() ? say('꾸미기는 ' + room() + '개까지야.' + (save.wide < 4 ? ' 섬을 넓히면 더 놓을 수 있어!' : '')) : startPut(k);
-  save.money -= d.p; save.pets.push(k); store(); hud(); closeShop(); const o = addPet(k, true); o.love = 2.5; puff(o.g.position, 14, '#fff0a0'); tip(`${d.n} 왔어! 신비함 +${d.m}`, 3200);
+  save.money -= d.p; save.pets.push(k); change(); hud(); closeShop(); const o = addPet(k, true); o.love = 2.5; puff(o.g.position, 14, '#fff0a0'); tip(`${d.n} 왔어! 신비함 +${d.m}`, 3200);
 }
 $('shopB').onclick = openShop; $('shopX').onclick = closeShop; $('shop').onclick = e => { if (e.target === $('shop')) closeShop(); };
 for (const i in TABS) $(TABS[i]).onclick = () => { tab = i; $('shopSay').textContent = { pet: '섬에서 같이 살 친구를 골라 봐!', deco: '섬에 놓을 물건을 골라 봐!', sky: '산 하늘은 언제든 다시 바꿀 수 있어!', magic: '마법으로 섬을 크게 만들어 봐!' }[i]; goods(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && menu && !cast) closeShop(); });
 const away = earn(); hud();
+
+/* ===== 서버: 내 섬 저장, 친구 섬 놀러 가기 =====
+   돈은 서버가 다시 센다. 인터넷이 안 되면 기기에만 저장하고 다음에 다시 보낸다. */
+const API = 'https://cpxyozkhijzlaukbybrz.supabase.co/rest/v1/rpc/', APIKEY = 'sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR';
+async function rpc(fn, args, last) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 9000);
+  try { const q = await fetch(API + fn, { method: 'POST', keepalive: !!last, signal: stop.signal, headers: { apikey: APIKEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) }), j = await q.json().catch(() => null); if (!q.ok) throw new Error(j?.message || 'net'); return j; } finally { clearTimeout(t); }
+}
+let ready = false, sending = null, soon = 0;
+function change() { save.dirty = true; const ok = store(); clearTimeout(soon); soon = setTimeout(() => push(), 900); return ok; }
+const packed = () => ({ name: save.name, money: +save.money.toFixed(3), pets: save.pets, deco: save.deco.map(d => ({ k: d.k, x: +d.x.toFixed(2), z: +d.z.toFixed(2), r: +(d.r % TAU).toFixed(2) })), skies: save.skies, sky: save.sky, wide: save.wide });
+/* 'ok' 저장됨 · 'taken' 이름이 겹침 · 'old' 서버 것으로 바뀜 · 'net' 못 보냄 */
+async function push(last) {
+  if (!sess.token || !ready || !save.name) return 'net'; if (sending) { if (last) return 'net'; await sending; }
+  clearTimeout(soon); earn(); const was = save.money; save.dirty = false;
+  const job = (async () => {
+    try {
+      const a = await rpc('magic_save', { p_token: sess.token, p_rev: save.rev, p_state: packed() }, last);
+      if (a.ok) { save.rev = a.rev; save.money = Math.max(0, save.money + a.money - was); store(); hud(); return 'ok'; }
+      if (a.why === 'taken') { save.dirty = true; store(); if ($('ask').hidden) { nameTaken(); } return 'taken'; }
+      if (!cast) adopt(a.me); return 'old';
+    } catch { save.dirty = true; store(); return 'net'; }
+  })();
+  sending = job; const res = await job; if (sending === job) sending = null; return res;
+}
+/* 서버에 있는 내 섬으로 바꾸기. 기기에 있던 것은 따로 남겨 둔다. */
+function adopt(v) {
+  try { localStorage.setItem(KEY + ':before', JSON.stringify(save)); } catch {}
+  const home = view === save; tidy(v); Object.assign(save, { name: v.name, money: num(v.money, 0), pets: v.pets, deco: v.deco, skies: v.skies, sky: v.sky, wide: v.wide, rev: v.rev, at: Date.now(), dirty: false }); store(); hud();
+  if (home) { closeShop(); showIsland(save); }
+}
+let nameMsg = '';
+function nameTaken() { if (view !== save) goHome(); nameMsg = '다른 친구가 먼저 쓴 이름이야. 새 이름을 지어 줘.'; ask(); $('err').textContent = nameMsg; $('no').hidden = true; }
+const loaded = (async () => {
+  if (!sess.token) return; let v; try { v = await rpc('magic_mine', { p_token: sess.token }); } catch { return; }
+  ready = true; if (!v) { save.rev = 0; if (save.name) push(); return; }
+  if (save.rev === v.rev) { if (save.name) push(); return; } /* 이 기기에서 놀던 그대로 */
+  adopt(v); if (!$('ask').hidden) enter(); toStart(); tip(save.name + '에 온 걸 환영해!');
+})();
+
+/* 놀러 가기 */
+let going = false;
+const pals = () => { try { const a = JSON.parse(localStorage.getItem(KEY + ':pals')); return Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, 6) : []; } catch { return []; } };
+function openPal() { if (cast || ghost) return; letGo(); closePick(); menu = true; $('pal').hidden = false; $('palErr').textContent = ''; $('palIn').value = ''; const L = $('palList'); L.textContent = ''; for (const n of pals()) { if (n === view.name) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.textContent = n; b.onclick = () => visit(n); L.append(b); } $('palOld').hidden = !L.children.length; }
+function closePal() { $('pal').hidden = true; menu = false; $('palIn').blur(); }
+async function visit(n) {
+  n = n.normalize('NFC').replace(/\s+/g, ' ').trim(); const same = (a, b) => a.replace(/\s/g, '').toLowerCase() === b.replace(/\s/g, '').toLowerCase(), say = t => { $('palErr').textContent = t; };
+  if (going) return; if (!n) return say('친구 섬 이름을 적어 줘.'); if (same(n, save.name)) { if (view === save) return say('그건 네 섬이야!'); closePal(); return goHome(); }
+  going = true; say('섬을 찾고 있어...'); let v; try { v = await rpc('magic_visit', { p_name: n }); } catch { going = false; return say('인터넷이 잘 안 돼. 조금 있다 다시 해 줘.'); }
+  going = false; if ($('pal').hidden) return; if (!v) return say('그런 이름의 섬은 없어. 이름을 다시 봐 줘.');
+  tidy(v); try { localStorage.setItem(KEY + ':pals', JSON.stringify([v.name, ...pals().filter(x => x !== v.name)].slice(0, 6))); } catch {}
+  closePal(); showIsland(v); toStart(); bars(); puff(me.p, 14, '#fff0a0'); tip(v.name + '에 놀러 왔어!', 3200);
+}
+function goHome() { showIsland(save); toStart(); bars(); puff(me.p, 14, '#fff0a0'); tip('내 섬에 돌아왔어!'); }
+function bars() { const out = view !== save; $('shopB').hidden = out; $('stat').hidden = out; $('homeB').hidden = !out; $('name').disabled = out; }
+$('palB').onclick = openPal; $('palX').onclick = closePal; $('homeB').onclick = goHome; $('palF').onsubmit = e => { e.preventDefault(); visit($('palIn').value); };
 
 /* ===== 돌리기 ===== */
 function size() { camera.aspect = innerWidth / innerHeight; camera.fov = innerHeight > innerWidth ? 60 : 50; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); }
@@ -698,7 +786,7 @@ function loop(now) {
 drawSign(); document.fonts?.load('40px Jua', save.name || '섬').then(drawSign).catch(() => {});
 renderer.shadowMap.needsUpdate = true;
 if (save.name) enter(), tip(away >= 5 ? `없는 동안 돈이 ${Math.floor(away)} 모였어!` : save.name + '에 온 걸 환영해!', 3500); else ask();
-if (location.hash === '#test') window.MI = { setSky, get wide() { return wide; }, under, pets, put, myst, earn, hud, DECO, PET, canPut, aim, me, uni, cam, step, renderer, scene, camera, ground, edge, solid, hold, joy, save, POND, get playing() { return playing; }, set playing(v) { playing = v; } };
+if (location.hash === '#test') window.MI = { push, visit, goHome, get view() { return view; }, get ready() { return ready; }, setSky, get wide() { return wide; }, under, pets, put, myst, earn, hud, DECO, PET, canPut, aim, me, uni, cam, step, renderer, scene, camera, ground, edge, solid, hold, joy, save, POND, get playing() { return playing; }, set playing(v) { playing = v; } };
 requestAnimationFrame(loop);
 })();
 </script>
