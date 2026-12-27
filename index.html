@@ -426,6 +426,8 @@ body{
 
 .card.magic{border-color:rgba(167,155,245,.6);} .card.magic .badge{background:#6f63d8;} .card.magic .card-name,.card.magic .card-play{color:#d8d0ff;}
 .card .art-magic{background:#cdbcf2 url(assets/magic-island.jpg) center/cover no-repeat;}
+.card.catlife{border-color:rgba(143,208,140,.6);} .card.catlife .badge{background:#4f9a58;} .card.catlife .card-name,.card.catlife .card-play{color:#d6f3c9;}
+.card .art-catlife{background:#a9c98a url(assets/cat-life.jpg) center/cover no-repeat;}
 .card.yaong .badge{background:#e86a92;} .card.cake .badge{background:#c9567b;}
 .art-yaong{background:linear-gradient(180deg,#6d5fb5,#c9a6df 60%,#ffc9a8);}
 .art-yaong .isl{position:absolute; left:18%; right:18%; bottom:12%; height:22%; border-radius:50%; background:#8fd3a8; box-shadow:0 8px 0 #6fbf8c, 0 18px 0 #b98a62;}
@@ -1047,6 +1049,17 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
         <div class="card-play">플레이 →</div>
       </div>
     </a>
+
+    <a class="card catlife" href="play3.html?game=cat-life">
+      <div class="card-thumb art-catlife">
+        <span class="badge">3D · NEW</span>
+      </div>
+      <div class="card-body">
+        <div class="card-name">고양이로 태어나다</div>
+        <div class="card-desc">아기 고양이로 태어나 늙을 때까지! 먹이 찾고, 잠자리 정하고, 차 조심하기</div>
+        <div class="card-play">플레이 →</div>
+      </div>
+    </a>
   </div>
 
 <div id="secretWrap" style="display:none; width:100%">
@@ -1331,7 +1344,7 @@ window.CLA = (function(){
   let tab='games';
   const grid=document.getElementById('cardsGames'),q=document.getElementById('gameSearch'),tabs=[...document.querySelectorAll('.tabs2 .tab2')];
   const caps={'get-that-star':6,'coco-on-the-way':13,'bluepink-tower':6,'dotoringrun':8,'gacha-japan':8};
-  const labels={'magic-island':'매직아일랜드 마법의 섬 유니콘 드래곤 페가수스','pup':'강아지 키우기 다마고치 마이온리틀펍','coco-on-the-way':'코코 온 더 웨이 코코온더웨이','meow-land':'미야옹 미우랜드 야옹 고양이','coco-scream':'코코꽥 목소리','bluepink-tower':'블핑타워'};
+  const labels={'cat-life':'고양이로태어나다 냥이 길고양이 야옹 키우기','magic-island':'매직아일랜드 마법의 섬 유니콘 드래곤 페가수스','pup':'강아지 키우기 다마고치 마이온리틀펍','coco-on-the-way':'코코 온 더 웨이 코코온더웨이','meow-land':'미야옹 미우랜드 야옹 고양이','coco-scream':'코코꽥 목소리','bluepink-tower':'블핑타워'};
   const compact=x=>x.toLowerCase().replace(/[\s!·_-]+/g,'');
   const getId=href=>{try{const u=new URL(href,location.href);return u.searchParams.get('game')||u.pathname.split('/').pop().replace(/\.html$/,'')}catch{return ''}};
   const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -1344,8 +1357,8 @@ window.CLA = (function(){
     const id=getId(link.href),title=link.querySelector('.card-name').textContent.trim(),cover=link.querySelector('.card-thumb'),badge=cover.querySelector('.badge');
     const points=!!link.querySelector('.pt-tag'),party=!!caps[id],fresh=link.hasAttribute('data-renewed')||['cake-stack','yaong-star','coco-scream','coco-on-the-way'].includes(id);
     const tags=[];
-    if(['cake-stack','yaong-star','pup','magic-island'].includes(id))tags.push('NEW');else if(fresh)tags.push('UPDATE');
-    if(['bluepink-tower','dotoringrun','coco-on-the-way','cake-stack','yaong-star','magic-island'].includes(id))tags.push('3D');
+    if(['cake-stack','yaong-star','pup','magic-island','cat-life'].includes(id))tags.push('NEW');else if(fresh)tags.push('UPDATE');
+    if(['bluepink-tower','dotoringrun','coco-on-the-way','cake-stack','yaong-star','magic-island','cat-life'].includes(id))tags.push('3D');
     if(party)tags.push('2~'+caps[id]+'인');
     if(id==='coco-scream')tags.push('VOICE');
     if(tags.length&&badge)badge.textContent=tags.join(' · ');else if(badge)badge.textContent=badge.textContent.replace(/\s*·\s*NEW/g,'');
