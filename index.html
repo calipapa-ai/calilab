@@ -1038,28 +1038,6 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
         <div class="card-play">플레이 →</div>
       </div>
     </a>
-
-    <a class="card magic" href="play3.html?game=magic-island">
-      <div class="card-thumb art-magic">
-        <span class="badge">3D · NEW</span>
-      </div>
-      <div class="card-body">
-        <div class="card-name">매직 아일랜드</div>
-        <div class="card-desc">하늘에 뜬 나만의 섬! 이름 짓고, 날아다니고, 유니콘이랑 놀기</div>
-        <div class="card-play">플레이 →</div>
-      </div>
-    </a>
-
-    <a class="card catlife" href="play3.html?game=cat-life">
-      <div class="card-thumb art-catlife">
-        <span class="badge">3D · NEW</span>
-      </div>
-      <div class="card-body">
-        <div class="card-name">고양이로 태어나다</div>
-        <div class="card-desc">아기 고양이로 태어나 늙을 때까지! 먹이 찾고, 잠자리 정하고, 차 조심하기</div>
-        <div class="card-play">플레이 →</div>
-      </div>
-    </a>
   </div>
 
 <div id="secretWrap" style="display:none; width:100%">
@@ -1085,6 +1063,26 @@ body{background:#100d24;--ink-dim:#afa4cc;word-break:keep-all}
           <div class="card-body">
             <div class="card-name">내 핸드폰</div>
             <div class="card-desc">문자, 전화, 지도, 배달까지 되는 진짜 같은 장난감 핸드폰!</div>
+            <div class="card-play">들어가기 →</div>
+          </div>
+        </a>
+        <a class="card magic" href="play3.html?game=magic-island">
+          <div class="card-thumb art-magic">
+            <span class="badge">SECRET · 3D</span>
+          </div>
+          <div class="card-body">
+            <div class="card-name">매직 아일랜드</div>
+            <div class="card-desc">하늘에 뜬 나만의 섬! 이름 짓고, 날아다니고, 유니콘이랑 놀기</div>
+            <div class="card-play">들어가기 →</div>
+          </div>
+        </a>
+        <a class="card catlife" href="play3.html?game=cat-life">
+          <div class="card-thumb art-catlife">
+            <span class="badge">SECRET · 3D</span>
+          </div>
+          <div class="card-body">
+            <div class="card-name">고양이로 태어나다</div>
+            <div class="card-desc">아기 고양이로 태어나 늙을 때까지! 먹이 찾고, 잠자리 정하고, 차 조심하기</div>
             <div class="card-play">들어가기 →</div>
           </div>
         </a>
@@ -1344,7 +1342,7 @@ window.CLA = (function(){
   let tab='games';
   const grid=document.getElementById('cardsGames'),q=document.getElementById('gameSearch'),tabs=[...document.querySelectorAll('.tabs2 .tab2')];
   const caps={'get-that-star':6,'coco-on-the-way':13,'bluepink-tower':6,'dotoringrun':8,'gacha-japan':8};
-  const labels={'cat-life':'고양이로태어나다 냥이 길고양이 야옹 키우기','magic-island':'매직아일랜드 마법의 섬 유니콘 드래곤 페가수스','pup':'강아지 키우기 다마고치 마이온리틀펍','coco-on-the-way':'코코 온 더 웨이 코코온더웨이','meow-land':'미야옹 미우랜드 야옹 고양이','coco-scream':'코코꽥 목소리','bluepink-tower':'블핑타워'};
+  const labels={'pup':'강아지 키우기 다마고치 마이온리틀펍','coco-on-the-way':'코코 온 더 웨이 코코온더웨이','meow-land':'미야옹 미우랜드 야옹 고양이','coco-scream':'코코꽥 목소리','bluepink-tower':'블핑타워'};
   const compact=x=>x.toLowerCase().replace(/[\s!·_-]+/g,'');
   const getId=href=>{try{const u=new URL(href,location.href);return u.searchParams.get('game')||u.pathname.split('/').pop().replace(/\.html$/,'')}catch{return ''}};
   const read=(key,fallback=null)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
@@ -1357,8 +1355,8 @@ window.CLA = (function(){
     const id=getId(link.href),title=link.querySelector('.card-name').textContent.trim(),cover=link.querySelector('.card-thumb'),badge=cover.querySelector('.badge');
     const points=!!link.querySelector('.pt-tag'),party=!!caps[id],fresh=link.hasAttribute('data-renewed')||['cake-stack','yaong-star','coco-scream','coco-on-the-way'].includes(id);
     const tags=[];
-    if(['cake-stack','yaong-star','pup','magic-island','cat-life'].includes(id))tags.push('NEW');else if(fresh)tags.push('UPDATE');
-    if(['bluepink-tower','dotoringrun','coco-on-the-way','cake-stack','yaong-star','magic-island','cat-life'].includes(id))tags.push('3D');
+    if(['cake-stack','yaong-star','pup'].includes(id))tags.push('NEW');else if(fresh)tags.push('UPDATE');
+    if(['bluepink-tower','dotoringrun','coco-on-the-way','cake-stack','yaong-star'].includes(id))tags.push('3D');
     if(party)tags.push('2~'+caps[id]+'인');
     if(id==='coco-scream')tags.push('VOICE');
     if(tags.length&&badge)badge.textContent=tags.join(' · ');else if(badge)badge.textContent=badge.textContent.replace(/\s*·\s*NEW/g,'');
