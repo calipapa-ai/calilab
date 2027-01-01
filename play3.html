@@ -3,7 +3,7 @@
 <body><iframe title="게임" allow="microphone; fullscreen; accelerometer; gyroscope; autoplay" allowfullscreen></iframe>
 <script>
 const game=new URLSearchParams(location.search).get('game');
-if(['coco-scream','meow-land','yaong-star','cake-stack','dolf-minjok','phone','magic-island','cat-life'].includes(game)){
+if(['coco-scream','meow-land','yaong-star','cake-stack','dolf-minjok','phone','magic-island','cat-life','be-the-ai'].includes(game)){
 const frame=document.querySelector('iframe');frame.src=game+'.html';frame.onload=()=>{frame.focus();try{const page=frame.contentWindow.location;if(page.pathname==='/'||page.pathname.endsWith('/index.html'))location.replace('./'+page.hash)}catch{}}
 }else location.replace('./')
 </script><script src="lab-sb3.js"></script><script src="lab-notice3.js"></script></body></html>
