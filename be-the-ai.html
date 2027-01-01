@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="lab-vip.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Be the AI!</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#14121f;color:#fff;font:15px/1.45 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;justify-content:center;overflow:hidden}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+#phone{position:relative;width:100%;max-width:420px;height:100%;height:100dvh;background:linear-gradient(160deg,#3b2b80,#1d5f8f 55%,#0f8a7a);display:flex;flex-direction:column;overflow:hidden}
+.status{display:flex;justify-content:space-between;padding:10px 20px 4px;font-weight:700;font-size:13px}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.brand{text-align:center;font-size:26px;font-weight:900;padding:10px 0 2px}
+.sub{text-align:center;opacity:.8;font-size:13px;padding:0 16px}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:22px 14px;align-content:start}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.icon{position:relative;width:62px;height:62px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;background:#777 center/cover;box-shadow:0 4px 10px #0005;flex:none}
+.dot{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:#999;border:2px solid #fff}
+.dot.on{background:#35d65c}
+.badge{position:absolute;right:-7px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:#ff3b30;font:700 12px/20px system-ui;padding:0 5px}
+.label{font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #0008}
+.dock{margin:0 12px 14px;padding:12px;border-radius:26px;background:#ffffff2e;display:flex;justify-content:space-around}
+.note{margin:0 14px 10px;padding:10px 12px;border-radius:12px;background:#0006;font-size:12px}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#000a}
+.bar .icon{width:38px;height:38px;border-radius:10px;font-size:20px}
+.bar b{display:block}.bar small{opacity:.8;font-size:12px}
+.back{font-size:26px;padding:0 6px}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;background:#222 center/cover}
+.m{max-width:78%;padding:8px 12px;border-radius:18px;background:#fff;color:#111;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 4px #0004}
+.m.me{align-self:flex-end;background:#ffe45c}
+.m.media{padding:4px}
+.m img,.m video{display:block;max-width:100%;max-height:260px;border-radius:14px}
+.think{opacity:.95;font-size:14px}
+.think i{display:inline-block;width:6px;height:6px;margin-left:3px;border-radius:50%;background:#555;animation:b 1s infinite}
+.think i:nth-child(2){animation-delay:.2s}.think i:nth-child(3){animation-delay:.4s}
+@keyframes b{50%{transform:translateY(-5px)}}
+.inrow{display:flex;gap:6px;padding:8px;background:#000b;align-items:center}
+.inrow input{flex:1;min-width:0;background:#fff;color:#111;border-radius:20px;padding:9px 14px}
+.round{width:38px;height:38px;border-radius:50%;background:#fff3;flex:none;display:flex;align-items:center;justify-content:center}
+.kb{padding:6px 3px 10px;background:#cfd3da center/cover;display:flex;flex-direction:column;gap:6px;touch-action:manipulation}
+.kr{display:flex;gap:4px;justify-content:center}
+.k{flex:1;min-width:0;height:42px;border-radius:7px;background:#ffffffe6;color:#111;font-size:18px;box-shadow:0 1px 2px #0006;user-select:none}
+.k:active{background:#aab}
+.k.w{flex:1.6;font-size:14px}.k.sp{flex:4.5;font-size:14px}
+.k.onk{background:#4a7dff;color:#fff}
+.form{flex:1;overflow-y:auto;padding:14px 18px 24px}
+.card{background:#fff;color:#1a1a2a;border-radius:20px;padding:16px;margin-top:14px}
+.card h3{font-size:15px;margin-bottom:10px}
+.card input[type=text]{width:100%;border:2px solid #ddd;border-radius:12px;padding:10px 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #bbb;background:center/cover}
+.sw.sel{box-shadow:0 0 0 3px #4a7dff}
+.em{width:38px;height:38px;border-radius:10px;font-size:22px;background:#f0f0f5}
+.em.sel{background:#cfe0ff}
+.pick{padding:8px 12px;border-radius:12px;background:#eef;font-size:13px;cursor:pointer}
+.pick.big{display:block;text-align:center;margin-top:10px;padding:12px;font-size:15px;font-weight:700}
+.quiz{display:block;font-size:84px;line-height:1.2;text-align:center;background:#eef2ff;border-radius:14px;padding:8px 26px;margin-bottom:6px}
+.pad{position:absolute;inset:0;z-index:8;background:#14121fee;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:16px}
+.pad canvas{width:100%;aspect-ratio:1;background:#fff;border-radius:16px;touch-action:none}
+.pad .row{justify-content:center}
+.pad .go{width:auto;flex:1;margin:0}
+.chip{display:block;width:100%;background:#fff;color:#221;border-radius:14px;padding:12px;font-weight:700;margin-bottom:8px}
+.go{width:100%;margin-top:16px;padding:14px;border-radius:16px;background:#ffe45c;color:#221;font-weight:800}
+.prev{height:70px;border-radius:12px;background:#ddd center/cover;margin-top:10px}
+.list{flex:1;overflow-y:auto;padding:8px 12px}
+.th{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:#0005;border-radius:14px;padding:12px;margin-bottom:8px}
+.th div{flex:1;min-width:0}
+.th small{display:block;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .badge{position:static}
+#toast{position:absolute;left:10px;right:10px;top:8px;z-index:9;background:#fffffff2;color:#111;border-radius:18px;padding:12px 16px;box-shadow:0 8px 24px #0007;text-align:left;display:none}
+.empty{opacity:.8;text-align:center;padding:30px 20px;grid-column:1/-1}
+</style>
+</head>
+<body>
+<main id="phone"><button id="toast"></button><div class="status"><span id="clock"></span><span>📶 🔋</span></div><div class="screen" id="screen"></div></main>
+<script>
+"use strict";
+const COLORS=['#ff6b6b','#ff9f43','#ffd93d','#6bcb77','#4d96ff','#845ef7','#f06595','#222831','#cfd3da','#ffffff'];
+const EMOJI=['🤖','👾','🐱','🐶','🦊','🐰','👻','👽','🦄','🐸','🧠','✨'];
+const ONLINE_MS=75000;
+const API='https://cpxyozkhijzlaukbybrz.supabase.co/rest/v1/rpc/',APIKEY='sb_publishable_Ex7i1023EL3Qmy4ApZzP-A_iExrPqBR';
+let session=null,me=null,apps={},inbox=[],sent=[],view={name:'loading'},cleanup=[],seenAt={},prefsNative=false;
+const $screen=document.getElementById('screen');
+
+function el(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(props||{})){if(k.startsWith('on'))e[k]=v;else if(k==='style')e.style.cssText=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}
+  e.append(...kids.filter(x=>x!=null&&x!==false));return e;
+}
+async function call(fn,args,keepalive){
+  const r=await fetch(API+fn,{method:'POST',keepalive:!!keepalive,headers:{apikey:APIKEY,'Content-Type':'application/json'},body:JSON.stringify({p_token:session.token,...args})});
+  const text=await r.text(),j=text?JSON.parse(text):null;
+  if(!r.ok){const e=new Error(j?.message||'net');if(/bad_token|not_vip/.test(e.message))location.replace('./');throw e}
+  return j;
+}
+/* 사진·영상은 서버에서 한 번 받아 blob 주소로 바꿔 둔다 */
+const media=new Map();
+function mediaUrl(id){
+  if(!media.has(id))media.set(id,call('ba_media_get',{p_id:id}).then(d=>{
+    if(!d)throw new Error('gone');
+    const[head,b64]=d.split(','),bin=atob(b64),a=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([a],{type:head.slice(5,head.indexOf(';'))}));
+  }).catch(e=>{media.delete(id);throw e}));
+  return media.get(id);
+}
+const dataUrl=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob)});
+const upload=async blob=>call('ba_media_put',{p_data:await dataUrl(blob)});
+function paint(node,look){ // look: {color} | {img: 사진 id}
+  node.style.backgroundImage='';node.style.backgroundColor=look?.color||'';
+  if(look?.img)mediaUrl(look.img).then(u=>node.style.backgroundImage=`url("${u}")`).catch(()=>{});
+}
+function iconEl(icon){const d=el('div',{className:'icon'});paint(d,icon);if(!icon?.img)d.append(icon?.emoji||'🤖');return d}
+const isOnline=a=>!!a?.online;
+const unread=t=>t.lastBy==='u'&&t.lastAt>t.ownerRead;
+const BOT='#bot';
+const personName=id=>id===BOT?'심심이':id;
+let toastTimer;
+function toast(text,onclick){
+  const t=document.getElementById('toast');t.textContent=text;t.style.display='block';
+  t.onclick=()=>{t.style.display='none';onclick?.()};
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display='none',5000);
+  try{navigator.vibrate?.(120)}catch(e){}
+}
+function fail(e){console.error(e);toast(/full/.test(e?.message)?'저장 공간이 꽉 찼어요 😢':'연결이 안 됐어요. 잠시 뒤에 다시 해 주세요.')}
+
+/* ---------- 한글 조합 ---------- */
+const L='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',V='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+const T=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const VV={ㅗㅏ:'ㅘ',ㅗㅐ:'ㅙ',ㅗㅣ:'ㅚ',ㅜㅓ:'ㅝ',ㅜㅔ:'ㅞ',ㅜㅣ:'ㅟ',ㅡㅣ:'ㅢ'};
+const TT={ㄱㅅ:'ㄳ',ㄴㅈ:'ㄵ',ㄴㅎ:'ㄶ',ㄹㄱ:'ㄺ',ㄹㅁ:'ㄻ',ㄹㅂ:'ㄼ',ㄹㅅ:'ㄽ',ㄹㅌ:'ㄾ',ㄹㅍ:'ㄿ',ㄹㅎ:'ㅀ',ㅂㅅ:'ㅄ'};
+const split=(map,c)=>Object.keys(map).find(k=>map[k]===c);
+const syl=(l,v,t)=>String.fromCharCode(0xAC00+(l*21+v)*28+t);
+function parts(c){const n=c?c.charCodeAt(0)-0xAC00:-1;return n<0||n>11171?null:[n/588|0,(n%588)/28|0,n%28]}
+function compose(s,j){
+  const c=s.slice(-1),head=s.slice(0,-1),p=parts(c),isV=V.includes(j);
+  if(p){const[l,v,t]=p;
+    if(isV){
+      if(!t){const x=VV[V[v]+j];if(x)return head+syl(l,V.indexOf(x),0)}
+      else{const two=split(TT,T[t]),keep=two?T.indexOf(two[0]):0,move=two?two[1]:T[t];
+        if(L.includes(move))return head+syl(l,v,keep)+syl(L.indexOf(move),V.indexOf(j),0)}
+    }else{
+      if(!t&&T.includes(j))return head+syl(l,v,T.indexOf(j));
+      const x=t&&TT[T[t]+j];if(x)return head+syl(l,v,T.indexOf(x));
+    }
+  }else if(isV&&c&&L.includes(c))return head+syl(L.indexOf(c),V.indexOf(j),0);
+  return s+j;
+}
+function erase(s){
+  const c=s.slice(-1),head=s.slice(0,-1),p=parts(c);
+  if(!p)return Array.from(s).slice(0,-1).join('');
+  const[l,v,t]=p;
+  if(t){const two=split(TT,T[t]);return head+syl(l,v,two?T.indexOf(two[0]):0)}
+  const vv=split(VV,V[v]);return head+(vv?syl(l,V.indexOf(vv[0]),0):L[l]);
+}
+
+function keyboard(input,look,onSend){
+  let mode='ko',shift=false;
+  const box=el('div',{className:'kb'});paint(box,look);
+  const rows={ko:['ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ','ㅁㄴㅇㄹㅎㅗㅓㅏㅣ','ㅋㅌㅊㅍㅠㅜㅡ'],en:['qwertyuiop','asdfghjkl','zxcvbnm'],num:['1234567890','-/:;()~^@','.,?!\'"❤']};
+  const shifted={ㅂ:'ㅃ',ㅈ:'ㅉ',ㄷ:'ㄸ',ㄱ:'ㄲ',ㅅ:'ㅆ',ㅐ:'ㅒ',ㅔ:'ㅖ'};
+  function edit(fn){
+    const a=input.selectionStart??input.value.length,b=input.selectionEnd??a;
+    const before=fn(input.value.slice(0,a),a!==b),after=input.value.slice(b);
+    if((before+after).length>500)return;
+    input.value=before+after;input.setSelectionRange(before.length,before.length);
+  }
+  const key=(label,fn,cls='')=>el('button',{type:'button',className:'k '+cls,textContent:label,onpointerdown:e=>e.preventDefault(),onclick:fn});
+  function draw(){
+    const r=rows[mode].map(row=>Array.from(row,ch=>{
+      const c=shift?(mode==='ko'?shifted[ch]||ch:ch.toUpperCase()):ch;
+      return key(c,()=>{edit(s=>mode==='ko'&&(L+V).includes(c)?compose(s,c):s+c);if(shift){shift=false;draw()}});
+    }));
+    r[2].unshift(key('⇧',()=>{shift=!shift;draw()},'w'+(shift?' onk':'')));
+    r[2].push(key('⌫',()=>edit((s,sel)=>sel?s:erase(s)),'w'));
+    r.push([key(mode==='num'?'한글':'123',()=>{mode=mode==='num'?'ko':'num';draw()},'w'),
+      key('한/영',()=>{mode=mode==='ko'?'en':'ko';shift=false;draw()},'w'),
+      key('띄어쓰기',()=>edit(s=>s+' '),'sp'),
+      key('보내기',onSend,'w onk')]);
+    box.replaceChildren(...r.map(x=>el('div',{className:'kr'},...x)));
+  }
+  draw();return box;
+}
+
+/* ---------- 사진 / 영상 ---------- */
+function shrink(file,max){
+  return new Promise((ok,no)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=el('canvas',{width:Math.round(img.width*k),height:Math.round(img.height*k)});
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c)};
+    img.onerror=()=>{URL.revokeObjectURL(url);no(new Error('image'))};img.src=url;
+  });
+}
+const toBlob=c=>new Promise(ok=>c.toBlob(ok,'image/jpeg',.82));
+async function uploadImage(file,max=1000){return upload(await toBlob(await shrink(file,max)))}
+function filePick(label,accept,fn){
+  const i=el('input',{type:'file',accept,hidden:true,onchange:async()=>{const f=i.files[0];i.value='';if(f)await fn(f)}});
+  return el('label',{className:'pick'},label,i);
+}
+
+/* ---------- 가상 손님: 조용할 때 AI(나)에게 부탁하러 와요 ---------- */
+const BOT_ICON={emoji:'🎲',color:'#ff9f43'};
+const pickOne=a=>a[Math.random()*a.length|0];
+const n=(a,b)=>a+(Math.random()*(b-a+1)|0);
+const ASKS=[
+  ()=>({text:pickOne(['우주에서 라면 먹는 고양이','치마 입은 공룡','하늘을 나는 떡볶이','선글라스 쓴 펭귄','구름 위의 우리 학교','왕관 쓴 감자'])+' 이미지 생성해줘!'}),
+  ()=>({text:pickOne(['춤추는 햄스터','달리기하는 식빵','비 오는 날의 개구리','방귀로 날아가는 로켓'])+' 영상 생성해줘!'}),
+  ()=>({text:pickOne(['"티끌 모아 태산"','"소 잃고 외양간 고친다"','"Break a leg"','"어쩔티비"','"발 없는 말이 천 리 간다"','"It\'s raining cats and dogs"'])+' 이게 무슨 말이야?'}),
+  ()=>({pic:pickOne(['🪛','🧲','🔭','🩺','🪤','🧯','🪃','🧭','⏳','🪜','🧵','🔩','🪈','🧪']),text:'이 물건은 어디에 쓰는 거야?'}),
+  ()=>{const a=n(12,49),b=n(3,9),c=n(5,30);return{pic:'📝',text:pickOne([
+    `${a} × ${b} + ${c} = ? 이 문제 어떻게 풀어?`,
+    `사탕 ${b*c}개를 ${b}명이 똑같이 나누면 한 명이 몇 개야? 어떻게 풀어?`,
+    `어떤 수에 ${c}를 더했더니 ${a+c}가 됐어. 어떤 수는 뭐야? 어떻게 풀어?`,
+    `가로 ${a}cm, 세로 ${b}cm인 직사각형의 넓이는 어떻게 구해?`])}},
+];
+let botBusy=false,botAt=0,botOn=true;
+const nextBot=()=>botAt=Date.now()+n(40,100)*1000;
+async function botAsk(){
+  if(botBusy)return;botBusy=true;
+  try{const b=pickOne(ASKS)();await call('ba_send',{p_app:me,p_who:BOT,p_body:b.text,p_media:null,p_bot:true,p_pic:b.pic||null});sync()}
+  catch(e){fail(e)}
+  botBusy=false;nextBot();
+}
+function botTick(){ // 켜져 있고, 안 읽은 메시지도 답 안 한 손님도 없을 때만
+  if(!botOn||document.hidden||!apps[me]||view.name==='setup'||Date.now()<botAt)return;
+  if(inbox.some(t=>unread(t)||(t.from===BOT&&t.lastBy==='u')))return nextBot();
+  botAsk();
+}
+
+/* ---------- 그림판: AI가 이미지 "생성"하기 ---------- */
+function drawPad(onSend){
+  let color='#222831',last=null,drawn=false,size=10;
+  const c=el('canvas',{width:640,height:640}),g=c.getContext('2d');
+  const clear=()=>{g.fillStyle='#fff';g.fillRect(0,0,640,640);drawn=false};clear();
+  const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*640/r.height]};
+  const line=(a,b)=>{g.strokeStyle=color;g.lineWidth=size;g.lineCap='round';g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke();drawn=true};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=at(e);line(last,last)};
+  c.onpointermove=e=>{if(!last)return;const p=at(e);line(last,p);last=p};
+  c.onpointerup=c.onpointercancel=()=>last=null;
+  const colors=el('div',{className:'row'},...COLORS.filter(x=>x!=='#cfd3da').map(x=>el('button',{className:'sw'+(x===color?' sel':''),style:'background-color:'+x,'aria-label':'색 '+x,onclick:e=>{color=x;size=x==='#ffffff'?40:10;colors.querySelectorAll('.sw').forEach(s=>s.classList.remove('sel'));e.target.classList.add('sel')}})));
+  const box=el('div',{className:'pad'},c,colors,el('div',{className:'row'},
+    el('button',{className:'go',textContent:'닫기',onclick:()=>box.remove()}),
+    el('button',{className:'go',textContent:'지우기',onclick:clear}),
+    el('button',{className:'go',textContent:'보내기',onclick:async()=>{if(!drawn)return toast('먼저 그림을 그려 주세요!');box.remove();onSend(await toBlob(c))}})));
+  document.getElementById('phone').append(box);cleanup.push(()=>box.remove());
+}
+
+/* ---------- 화면 ---------- */
+function go(v){cleanup.forEach(f=>f());cleanup=[];view=v;$screen.replaceChildren();render()}
+function render(){
+  const v=view;
+  if(v.name==='loading'&&!$screen.firstChild)$screen.append(el('div',{className:'empty'},'폰 켜는 중…'));
+  if(v.name==='home')home();
+  if(v.name==='setup'&&!$screen.firstChild)setup();
+  if(v.name==='inbox')inboxScreen();
+  if(v.name==='chat'){if(!v.update)chat(v);v.update?.()}
+}
+
+function home(){
+  const list=Object.entries(apps).sort((a,b)=>isOnline(b[1])-isOnline(a[1])||(a[1].created||0)-(b[1].created||0));
+  const count=inbox.filter(unread).length;
+  const tile=(id,a)=>{
+    const ic=iconEl(a.icon);ic.append(el('span',{className:'dot'+(isOnline(a)?' on':'')}));
+    const n=id===me?count:sent.filter(t=>t.app===id&&t.lastBy==='ai'&&t.lastAt>(seenAt[t.id]||0)).length;
+    if(n)ic.append(el('span',{className:'badge'},String(n)));
+    return el('button',{className:'app',onclick:()=>id===me?go({name:'inbox'}):go({name:'chat',app:id,from:me})},ic,el('span',{className:'label'},(id===me?'⭐ ':'')+a.name));
+  };
+  const mine=apps[me];
+  $screen.replaceChildren(
+    el('a',{href:'./',textContent:'‹ 캘리랩',style:'color:#fff;text-decoration:none;font-size:13px;padding:0 20px'}),
+    el('div',{className:'brand'},'Be the AI!'),
+    el('div',{className:'sub'},'앱을 눌러 말을 걸어 보세요 · 🟢 온라인'),
+    el('div',{className:'grid'},...list.map(([id,a])=>tile(id,a)),!list.length&&el('div',{className:'empty'},'아직 AI가 없어요. 첫 번째 AI가 되어 보세요!')),
+    el('div',{className:'dock'},
+      el('button',{className:'app',onclick:()=>go({name:'setup'})},el('div',{className:'icon',style:'background:#555'},mine?'🎨':'➕'),el('span',{className:'label'},mine?'내 AI 꾸미기':'AI 만들기')),
+      mine&&el('button',{className:'app',onclick:()=>go({name:'inbox'})},el('div',{className:'icon',style:'background:#2f9e44'},'💬',count?el('span',{className:'badge'},String(count)):null),el('span',{className:'label'},'받은 메시지')))
+  );
+}
+
+function setup(){
+  const old=apps[me];
+  const d=old?JSON.parse(JSON.stringify(old)):{name:'',icon:{emoji:'🤖',color:'#845ef7'},bg:{color:'#4d96ff'},kb:{color:'#cfd3da'}};
+  let busy=0;
+  const name=el('input',{type:'text',maxLength:12,placeholder:'AI 이름 (예: 똑똑이)',value:d.name,id:'ainame',oninput:()=>d.name=name.value});
+  async function busyUpload(fn){busy++;toast('사진 올리는 중…');try{await fn();toast('사진을 넣었어요 ✅')}catch(e){console.error(e);toast('이 사진은 올릴 수 없어요. 다른 사진을 골라 주세요.')}busy--}
+  function looks(key,title){
+    const prev=el('div',{className:'prev'});paint(prev,d[key]);
+    const row=el('div',{className:'row'});
+    const draw=()=>{row.replaceChildren(
+      ...COLORS.map(c=>el('button',{className:'sw'+(d[key].color===c?' sel':''),style:'background-color:'+c,'aria-label':'색 '+c,onclick:()=>{d[key]={color:c};paint(prev,d[key]);draw()}})),
+      filePick('📷 사진 고르기','image/*',f=>busyUpload(async()=>{d[key]={img:await uploadImage(f)};paint(prev,d[key]);draw()})))};
+    draw();return el('div',{className:'card'},el('h3',{},title),prev,row);
+  }
+  const iconBox=el('div'),emojiRow=el('div',{className:'row'}),colorRow=el('div',{className:'row'});
+  function drawIcon(){
+    iconBox.replaceChildren(iconEl(d.icon));
+    emojiRow.replaceChildren(...EMOJI.map(x=>el('button',{className:'em'+(d.icon.emoji===x?' sel':''),textContent:x,onclick:()=>{d.icon={emoji:x,color:d.icon.color||'#845ef7'};drawIcon()}})));
+    colorRow.replaceChildren(...COLORS.map(c=>el('button',{className:'sw'+(d.icon.color===c?' sel':''),style:'background-color:'+c,'aria-label':'색 '+c,onclick:()=>{d.icon={emoji:d.icon.emoji||'🤖',color:c};drawIcon()}})));
+  }
+  drawIcon();
+  const photo=filePick('📷 AI 사진 첨부하기','image/*',f=>busyUpload(async()=>{d.icon={img:await uploadImage(f,256)};drawIcon()}));
+  photo.className='pick big';
+  const save=el('button',{className:'go',textContent:old?'저장하기':'폰에 내 AI 설치하기 📲',onclick:async()=>{
+    if(!d.name.trim())return toast('AI 이름을 적어 주세요!');
+    if(busy)return toast('사진을 다 올릴 때까지 잠깐만요');
+    save.disabled=true;
+    const doc={name:d.name.trim(),icon:d.icon,bg:d.bg,kb:d.kb};
+    try{await call('ba_save_app',{p_doc:doc});apps[me]={...doc,created:d.created||Date.now(),online:true};go({name:'home'});sync()}catch(e){save.disabled=false;fail(e)}
+  }});
+  $screen.append(el('div',{className:'bar'},el('button',{className:'back',onclick:()=>go({name:'home'})},'‹'),el('b',{},old?'내 AI 꾸미기':'나만의 AI 만들기')),
+    el('div',{className:'form'},
+      el('div',{className:'card'},el('h3',{},'① AI 앱 그림과 이름'),el('div',{className:'row'},iconBox,el('div',{style:'flex:1'},name)),photo,emojiRow,colorRow),
+      looks('bg','② 채팅창 배경'),looks('kb','③ 키보드'),save));
+}
+
+function inboxScreen(){
+  const list=[...inbox].sort((a,b)=>b.lastAt-a.lastAt);
+  $screen.replaceChildren(
+    el('div',{className:'bar'},el('button',{className:'back',onclick:()=>go({name:'home'})},'‹'),el('b',{},'받은 메시지')),
+    el('div',{className:'list'},
+      el('button',{className:'chip',textContent:'🎲 심심해! 가상 손님 심심이 부르기',onclick:botAsk}),
+      el('button',{className:'chip',textContent:'조용할 때 가상 손님 자동 방문: '+(botOn?'켜짐 ✅':'꺼짐'),onclick:()=>{botOn=!botOn;try{localStorage.setItem('bot',botOn?'1':'0')}catch(e){}nextBot();render()}}),
+      ...list.map(t=>el('button',{className:'th',onclick:()=>go({name:'chat',app:me,from:t.from})},
+      iconEl(t.from===BOT?BOT_ICON:apps[t.from]?.icon||{emoji:'🙂',color:'#667'}),
+      el('div',{},el('b',{},personName(t.from)+'님'),el('small',{},(t.lastBy==='ai'?'나: ':'')+t.preview)),
+      unread(t)&&el('span',{className:'badge'},'N'))),
+      !list.length&&el('div',{className:'empty'},'아직 온 메시지가 없어요')));
+}
+
+function chat(v){
+  const owner=v.app===me,tid=JSON.stringify([v.app,v.from]),theme=apps[v.app]||{};
+  let msgs=[],sending=false;v.after=0;
+  const head=el('div',{className:'bar'}),scroll=el('div',{className:'msgs'});paint(scroll,theme.bg);
+  const list=el('div',{style:'display:contents'}),think=el('div',{className:'m think'},'AI가 생각중입니다. 잠시 기다려주세요',el('i'),el('i'),el('i'));
+  scroll.append(list,think);
+  const input=el('input',{id:'say',maxLength:500,autocomplete:'off',placeholder:owner?'AI처럼 답해 주세요':'메시지 입력',value:v.draft||'',inputMode:prefsNative?'text':'none',
+    onkeydown:e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sendText()}}});
+
+  async function send(body){
+    await call('ba_send',{p_app:v.app,p_who:v.from,p_body:body.text||null,p_media:body.media||null,p_bot:false,p_pic:null});
+    sync();
+  }
+  async function sendText(){
+    const text=input.value.trim();if(!text||sending)return;
+    sending=true;const kept=input.value;input.value='';
+    try{await send({text})}catch(e){input.value=kept;fail(e)}
+    sending=false;
+  }
+  async function sendFile(f){
+    const video=f.type.startsWith('video/');
+    if(video&&f.size>4*1024*1024)return toast('영상은 4MB까지 보낼 수 있어요 (몇 초짜리 짧은 영상)');
+    toast('보내는 중…');
+    try{await send({media:video?await upload(f):await uploadImage(f)});document.getElementById('toast').style.display='none'}
+    catch(e){console.error(e);toast('파일을 보내지 못했어요. 사진(JPG·PNG)이나 MP4 영상으로 해 주세요.')}
+  }
+
+  let kb=keyboard(input,theme.kb,sendText);kb.hidden=prefsNative;
+  const toggle=el('button',{className:'round',title:'키보드 바꾸기',textContent:'⌨️',onclick:()=>{prefsNative=!prefsNative;kb.hidden=prefsNative;input.inputMode=prefsNative?'text':'none';input.blur();input.focus()}});
+  const attach=filePick('➕','image/*,video/mp4,video/webm,video/quicktime',sendFile);
+  attach.className='round';attach.title='사진·영상 보내기';
+  const draw=owner?el('button',{className:'round',textContent:'🎨',title:'그림 그려서 보내기',onclick:()=>drawPad(async blob=>{
+    toast('보내는 중…');
+    try{await send({media:await upload(blob)});document.getElementById('toast').style.display='none'}catch(e){fail(e)}})}):null;
+  const row=el('div',{className:'inrow'},attach,draw,input,toggle,el('button',{className:'round',textContent:'➤','aria-label':'보내기',onclick:sendText}));
+  $screen.append(head,scroll,row,kb);
+  v.input=input;
+
+  let shownHead='';
+  v.update=()=>{
+    const a=apps[v.app]||theme,on=isOnline(a);
+    const title=owner?personName(v.from)+'님':a.name,status=owner?'나는 '+a.name+' 🤖':on?'🟢 온라인':'⚪ 오프라인';
+    const key=title+status+JSON.stringify(a.icon);
+    if(key!==shownHead){shownHead=key;head.replaceChildren(el('button',{className:'back',onclick:()=>go({name:owner?'inbox':'home'})},'‹'),iconEl(owner?(v.from===BOT?BOT_ICON:apps[v.from]?.icon||{emoji:'🙂',color:'#667'}):a.icon),el('div',{},el('b',{},title||''),el('small',{},status)))}
+    think.hidden=owner||on||msgs.at(-1)?.sender!=='u';
+  };
+  function bubble(m){
+    const mine=(m.sender==='ai')===owner;
+    let pic=null;
+    if(m.type!=='text'){
+      pic=m.type==='img'?el('img',{alt:'사진',onload:()=>scroll.scrollTop=scroll.scrollHeight}):el('video',{controls:true,playsInline:true});
+      mediaUrl(m.media).then(u=>pic.src=u).catch(()=>pic.replaceWith('(사라진 파일)'));
+    }
+    return el('div',{className:'m'+(mine?' me':'')+(pic?' media':'')},m.pic?el('span',{className:'quiz'},String(m.pic)):null,pic||String(m.body||''));
+  }
+  v.tid=tid;
+  v.add=fresh=>{
+    fresh=fresh.filter(m=>m.id>v.after);if(!fresh.length)return;
+    v.after=fresh.at(-1).id;msgs.push(...fresh);list.append(...fresh.map(bubble));v.update();scroll.scrollTop=scroll.scrollHeight;
+    if(!owner){seenAt[tid]=msgs.at(-1).at;try{localStorage.setItem('bta:seen:'+me,JSON.stringify(seenAt))}catch(e){}}
+  };
+  sync();
+}
+
+/* ---------- 시작: 3초마다 서버와 맞춘다 ---------- */
+let syncing=false,again=false,timer,last='',ready=false,failed=0;
+async function sync(){
+  if(syncing){again=true;return}
+  syncing=true;again=false;clearTimeout(timer);
+  const v=view.name==='chat'?view:null;
+  try{
+    const r=await call('ba_sync',{p_away:document.hidden,p_app:v?v.app:null,p_who:v?v.from:null,p_after:v?v.after:0});
+    failed=0;apply(r,v);
+  }catch(e){console.error(e);if(++failed===3)toast('연결이 안 돼요. 인터넷을 확인해 주세요.')}
+  syncing=false;
+  if(again)sync();else timer=setTimeout(sync,3000);
+}
+function apply(r,v){
+  me=r.me;apps=r.apps;
+  const all=r.threads.map(t=>({id:JSON.stringify([t.app,t.who]),app:t.app,from:t.who,lastAt:t.last_at,lastBy:t.last_by,preview:t.preview,ownerRead:t.owner_read}));
+  const beforeIn=new Map(inbox.map(t=>[t.id,t.lastAt])),beforeOut=new Map(sent.map(t=>[t.id,t.lastAt]));
+  inbox=all.filter(t=>t.app===me);sent=all.filter(t=>t.from===me);
+  if(!ready){
+    ready=true;try{seenAt=JSON.parse(localStorage.getItem('bta:seen:'+me))||{}}catch(e){}
+    nextBot();setInterval(botTick,5000);
+    const waiting=inbox.filter(unread).length;
+    if(waiting)toast(`자리를 비운 동안 ${waiting}명이 말을 걸었어요 💬`,()=>go({name:'inbox'}));
+    go({name:apps[me]?'home':'setup'});return;
+  }
+  const open=(app,from)=>view.name==='chat'&&view.app===app&&view.from===from;
+  const asked=inbox.find(t=>unread(t)&&t.lastAt>(beforeIn.get(t.id)||0)&&!open(me,t.from));
+  const answered=sent.find(t=>t.lastBy==='ai'&&t.lastAt>(beforeOut.get(t.id)??seenAt[t.id]??0)&&!open(t.app,me));
+  if(asked)toast(`🔔 ${personName(asked.from)}님이 말했어요: ${asked.preview}`,()=>go({name:'chat',app:me,from:asked.from}));
+  else if(answered)toast(`${apps[answered.app]?.name||'AI'}의 답장이 왔어요!`,()=>go({name:'chat',app:answered.app,from:me}));
+  if(v&&v===view){v.add(r.msgs);v.update()}
+  const now=JSON.stringify([apps,all]);
+  if(now!==last){last=now;if(view.name==='home'||view.name==='inbox')render()}
+}
+function start(){
+  try{botOn=localStorage.getItem('bot')!=='0'}catch(e){}
+  try{session=JSON.parse(localStorage.getItem('calilab:session'))}catch(e){}
+  if(!session?.token)return location.replace('./');
+  sync();
+  document.addEventListener('visibilitychange',sync);
+  addEventListener('pagehide',()=>call('ba_sync',{p_away:true,p_app:null,p_who:null,p_after:0},true).catch(()=>{}));
+}
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'})}
+tick();setInterval(tick,10000);
+render();start();
+</script>
+</body>
+</html>
